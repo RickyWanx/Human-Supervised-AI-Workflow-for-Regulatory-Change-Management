@@ -22,10 +22,10 @@ Open [the local review app](http://127.0.0.1:8501). Keep it on localhost. One pr
 ## Walk through a case
 
 1. **Create.** Set the reviewer label. Keep **Offline mock**, use the prefilled 24-hour reporting example and choose **Start review**. Copy the full case ID from the sidebar. For multiple options, try “Improve incident reporting” instead.
-2. **G1 · Policy direction.** Inspect assumptions and questions. When a question appears, select an option or enter a direction resolving it. Approval starts discovery.
+2. **G1 · Policy direction.** Try “Report within 24 or 48 hours of discovery.” Select one option or write a direction resolving the choice. In model mode, answer each question and check the full direction before approving discovery.
 3. **G2 · Document scope.** Add or remove items in **Documents under review**, expand evidence and correct classifications and reasons. Keep Incident reporting as **amend** and Operational response as **reference** for the sample. Only amendment documents can be edited. Excluded documents stay out of drafting.
-4. **G3 · Amendment plan.** Review each selected original, proposed change and rationale. Include the target and all evidence needed for each change. Approve the plan to generate wording and run validation.
-5. **G4 · Draft approval.** Check the original, replacement, diff, rationale, citations and findings. The sample flags a 48-hour internal escalation deadline. Inspect that issue before deciding. Use **Edit wording**, leave the text field and choose **Save edits and validate**. Alternatively, open **Request revision or clarification**, enter “use shall” and choose **Request revision**. Each revision creates a new version.
+4. **G3 · Amendment plan.** Compare each selected original with the proposed change and rationale. Include the target and all evidence needed for each change. Approve the plan to generate wording and run validation.
+5. **G4 · Draft approval.** Compare the original and replacement side by side. Expand **Compare changes and citations** for the diff and rationale. The sample flags a 48-hour internal escalation deadline. Inspect that issue before deciding. Use **Edit wording**, leave the text field and choose **Save edits and validate**. Alternatively, open **Request revision or clarification**, enter “use shall” and choose **Request revision**. Each revision creates a new version.
 6. **Return and resume.** Before final approval, open **Return to an earlier gate**, select G1 and confirm **Return to G1**. Reapprove the affected decisions. Expand **Review and draft history** to inspect earlier versions. To test recovery, stop the server with Ctrl+C, rerun the Streamlit command, paste the case ID and choose **Resume case**. Only submitted actions persist.
 7. **Export.** Resolve or explicitly acknowledge findings, then choose **Approve exact draft** and **Export approved proposal**. The JSON contains the current approvals, source records, wording, diff and validation. Download clean and visual redline DOCX extracts of the same version. Full review history stays local. Completed cases are read-only. No authoritative document is changed.
 
@@ -55,7 +55,7 @@ python -m src.workflows.rag --help
 ```
 
 - **Implemented** · LangGraph pauses at four gates, records corrections, invalidates dependent approvals and saves cases in SQLite. Approved proposals export to JSON and Word. Redlining is visual. Word edits cannot be imported.
-- **Verified offline** · 62 tests with both dependency sets, including 20 legacy RAG tests. Streamlit AppTest exercised clarification, reapproval, revision, editing, resumption and all three download controls. External model calls used stubs. The minimal install skips three optional checks.
+- **Verified offline** · 70 tests with both dependency sets, including 20 legacy RAG tests. Streamlit AppTest exercised clarification, reapproval, revision, editing, resumption and all three download controls. External model calls used stubs. The minimal install skips three optional checks.
 - **Open** · The scripted example uses four documents and five provisions. Public-source integration, model quality, usable scale and formal evaluation remain open. The [retrieval CLI](src/workflows/rag.py) may download a model. Its inferred headings and excerpts cannot establish an amendment baseline. External answering requires `--send-to-openai`.
 
 Case data lives in the Git-ignored `data/poc.sqlite3` and SQLite sidecar files. Protect these local files and downloaded exports. Storage has no tamper-proof audit or production access controls. Schema and scope checks cannot establish policy correctness, citation relevance or immunity to prompt injection. Formal AI evaluation and production deployment are deferred.
@@ -65,5 +65,6 @@ Case data lives in the Git-ignored `data/poc.sqlite3` and SQLite sidecar files. 
 - [Proposal, milestones and responsibilities](docs/Proposal.md)
 - [Workflow, interface contracts and safety boundaries](docs/Architecture.md)
 - [Retrieval integration contract](docs/Retrieval.md)
+- [Evaluation rubric and public case candidates](docs/Evaluation.md)
 - [Technical decisions](docs/decisions/)
 - [Meeting agendas and minutes](docs/meetings/)

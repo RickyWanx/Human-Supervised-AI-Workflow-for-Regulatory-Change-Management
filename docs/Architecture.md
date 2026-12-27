@@ -26,12 +26,14 @@ A reviewer can request clarification or a replacement proposal at any pending st
 
 ## Integration boundaries
 
-| Owner | Provisional contract |
+Ricky leads the integrated POC, including the initial review interface and guidance. The following boundaries allow independent contributions without changing the approval sequence.
+
+| Component | Extension point |
 | --- | --- |
-| Ricky | One case per graph thread, explicit review operations, deterministic routing and version checks |
-| Daniel | Search the corpus, search approved editions and fetch exact original provisions by stable identity |
-| Jasmine | Versioned Markdown guidance for drafting and validation against approved originals and references |
-| Frankie | Local review interface over Python case operations and investigation of model providers |
+| Orchestration | Ricky maintains case state, routing, approval checks and workflow integration. |
+| Retrieval | Daniel can supply ranked provision keys for the reviewed lookup. |
+| Guidance | Jasmine can refine the versioned Markdown instructions and propose test examples. |
+| Interface | Frankie can extend the web controls and investigate provider options using the same case operations. |
 
 See [the decision records](decisions/), [project scope](Proposal.md) and [run instructions](../README.md). The README distinguishes verified software behaviour from proposed integration.
 
@@ -52,11 +54,12 @@ History remains in the same case. Checkpoints support recovery and do not substi
 
 ### Review limits
 
-- **G1** accepts text. The mock asks about missing hours or an unspecified reporting trigger. An open question clears the default selection and the backend rejects a repeat of the initial instruction. This guard cannot judge whether a rewritten answer actually resolves the ambiguity. The optional model receives a targeted question prompt. Test materiality rules and conflicting evidence before selecting thresholds. Uploads of policy documents, consultation papers and preliminary drafts remain future work.
-- **G2 and G3** use a bounded snapshot. Role changes require renewed G2 approval. Scoped hits are checked against that snapshot before exact lookup. References can inform review but cannot be targets. G3 groups selected provisions in expandable panels for larger plans. There is one plan approval for all selected rows. Above 12 passages the current contract needs review. Even within it, review fatigue, hidden changes in collapsed panels and substantial scrolling at G4 need usability testing.
-- **G4** requires fresh validation after edits. A reviewer can accept policy findings explicitly, request revision or reopen an earlier decision. Structural errors cannot be acknowledged away. Completed cases are read-only. The current interface shows original and proposed text sequentially. Side-by-side review and large-document Word editing remain proposals.
+- **G1** accepts text. In the offline example, missing or conflicting hours and starting events trigger separate questions. A pending question clears the default selection. The backend checks the chosen direction for a single positive duration and, for a clarification, one recognised event. It binds the questions and approved wording to the current decision. The optional model route requires an answer for each question it raises. Only the reviewer’s instructions and answers go into the effective direction. Reopening G1 retires the earlier answers with the approval.
+- **Limitations** · The mock recognises a few English expressions. It cannot adjudicate exceptions, negation or evidence conflicts in general. The model can omit a question and text checks cannot determine whether each answer is substantively adequate. Neither route has calibrated confidence thresholds. Use the [pilot protocol](Evaluation.md) to measure missed questions and avoidable interruptions. Policy document uploads remain future work.
+- **G2 and G3** use a bounded snapshot. Role changes require renewed G2 approval. Scoped hits are checked against that snapshot before exact lookup. References can inform review but cannot be targets. Each G3 panel pairs the original and selected evidence with the planned change and rationale. A single approval covers every selected row. The 12-passage cap remains. Test reviewer fatigue and omissions separately from software correctness.
+- **G4** presents original and proposed wording side by side, with affected findings at the provision and a summary above. The reviewer can edit multiple rows and submit them for one fresh validation. A pending edit disables approval. A reviewer can acknowledge findings, request revision or reopen an earlier decision. Structural errors cannot be acknowledged away. Completed cases are read-only. Large-document Word editing remains future work.
 
-### UI contract for Frankie
+### Review interface
 
 Construct one `Workflow(database)` using the local SQLite path. Omitting the path selects in-memory checkpoints for tests. The [Streamlit example](../streamlit_app.py) keeps only presentation inputs and the selected case in the session. Use the backend state returned by each operation.
 
@@ -71,11 +74,11 @@ Construct one `Workflow(database)` using the local SQLite path. Omitting the pat
 
 [Word export](../src/workflows/word.py) takes an approved case snapshot from `get_case`. `approved_documents(state)` applies the backend approval checks and returns clean and visual redline DOCX bytes from the same draft. Both are affected-provision extracts. If text cannot be represented in Word, JSON remains available. See [ADR 0009](decisions/0009-word-proposals.md) for Track Changes, reconciliation and renewed validation.
 
-Approval payloads carry `direction` at G1, `documents` at G2, `entries` at G3 and `acknowledge` at G4. A revision takes `feedback`, an edit takes a `wording` map keyed by planned provision ID and retry takes an empty object. See the [boundary models](../src/workflows/state.py) and [review handler](../src/workflows/review.py). Only the handler creates approvals. No model receives case operations or full state.
+Approval payloads carry `direction` at G1 (plus `answers` in question order when the model asks for clarification), `documents` at G2, `entries` at G3 and `acknowledge` at G4. A revision takes `feedback`, an edit takes a `wording` map keyed by planned provision ID and retry takes an empty object. See the [boundary models](../src/workflows/state.py) and [review handler](../src/workflows/review.py). Only the handler creates approvals. No model receives case operations or full state.
 
 ### Source and role contracts
 
 - [Sources](../src/retrieval/sources.py) supports `search_corpus(query, limit)`, `search_documents(query, documents, limit)` and `fetch_provision(document, edition, provision)`. In the synthetic catalog, `INC@1` identifies a document edition and `INC@1:2.1` identifies an exact provision and citation. Results include title, source, location and text. A stage can search once and resolve up to 12 hits per attempt. The mock uses complete passages. The optional `ReviewedSources` adapter resolves ranked keys against a checked list of originals. The [integration contract](Retrieval.md) describes the provider mapping still required for public PDFs. The separate `search_index` bridge exposes existing excerpts for discovery only.
-- [Roles](../src/agents/roles.py) consumes stage-specific fields, returning only a validated proposal. Interpretation gets the intake, discovery gets a direction and evidence, planning gets scoped originals and references, drafting gets approved changes, source context, revision feedback and guidance. Validation sees approved context and the current draft. Code checks the planned target set, evidence IDs, original text and version dependencies. Only substantive findings are delegated to the validation role.
+- [Roles](../src/agents/roles.py) consumes stage-specific fields, returning only a validated proposal. Interpretation gets the intake, discovery gets a direction and evidence, planning gets scoped originals and references, drafting gets approved changes, source context, document roles, revision feedback and guidance. Validation sees the approved context and current draft. The mock checks the reporting period, starting event, mandatory duty, materiality and related escalation timing. These rules apply only to the synthetic example. Code checks the planned target set, evidence IDs, original text and version dependencies. Only substantive findings are delegated to the validation role.
 - The graph selects trusted [drafting](../src/agents/drafting.md) and [validation](../src/agents/validation.md) instructions and records their SHA-256 identifiers. The model receives the content separately from untrusted excerpts. Mock responses use fixed rules and do not measure the effect of those instructions.
 - The graph limits each invocation to ten steps. Exhausted attempts block progress. An explicit retry can make another bounded set of calls. Credentials, service clients and model tools stay outside case state. Do not enable external tracing for case content.
