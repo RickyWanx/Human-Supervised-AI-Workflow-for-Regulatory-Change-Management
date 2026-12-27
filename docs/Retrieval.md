@@ -1,6 +1,6 @@
 # Retrieval integration contract
 
-**Proposed for Daniel and Ricky** · The [Python protocol](../src/retrieval/sources.py) exists. A verified public-source adapter still needs agreement and implementation. Keep the default synthetic provider usable without a model or database.
+**Proposed for Daniel and Ricky** · The [Python protocol and exact lookup](../src/retrieval/sources.py) support a reviewed collection. Public PDF mappings and provider selection remain open. Keep the default synthetic provider usable without a model or database.
 
 ## Three capabilities, one boundary
 
@@ -51,6 +51,30 @@ workflow = Workflow(sources=provider)
 
 G2 may classify `OPS@1` as reference and `REC@1` as excluded. Only `INC@1` may supply targets in this example. G3 cannot introduce unseen passages under the current contract. Its amendment hits must match the approved snapshot field for field. On a larger corpus, a scoped search may surface new passages. That blocks the plan. For the pilot, curate a small set that fits 12 passages and test this case. Expanding the snapshot with a separate evidence review needs team agreement. Repeating the same search cannot resolve it.
 
+## Connecting an index to the workflow
+
+The optional `ReviewedSources` adapter supplies the exact lookup for a small collection. Supply two things.
+
+1. A list of `Source` originals independently checked against a frozen, eligible set of editions. Keep a separate verification record and file digest for each edition. Do not populate the list from raw hits.
+2. A search function with the following signature.
+
+```python
+def rank(query: str, documents: set[str], limit: int) -> list[tuple[str, str, str]]:
+    ...
+```
+
+For `rank("Report material incidents within 24 hours of discovery.", {"INC@1"}, 2)` a valid result is `[("INC@1", "1", "INC@1:2.1"), ("INC@1", "1", "INC@1:2.2")]`. Each tuple contains the document key, edition and provision key in that order. Return up to `limit` distinct triples. An overlapping chunk can contribute to the same match, with provenance retained on the search side. Resolve the mapping using the checked edition and source span. A section heading alone is insufficient. Raise `ValueError` if the mapping cannot be verified or the index no longer matches the frozen files.
+
+```python
+from src.retrieval.sources import ReviewedSources
+from src.workflows.graph import Workflow
+
+# checked_originals and rank are supplied by the corpus and search owners.
+workflow = Workflow(sources=ReviewedSources(checked_originals, rank))
+```
+
+The adapter passes the full eligible document set at discovery and the approved amendment subset during planning. It returns no hits for empty scope, rechecks the returned identities, collapses repeated keys in first-hit order and supplies original text from the registered records. A mismatched edition or unknown key fails the batch. It cannot check how the search provider ranked its inputs, whether a valid key was mapped to the right chunk or whether the human-checked list is correct. The default application still uses the synthetic provider.
+
 ## Provider-side records to add
 
 | Layer | Durable information | Use |
@@ -79,8 +103,8 @@ Both use 200-token chunks with 30-token overlap. Neither proves that an inferred
 
 ## Handoff and acceptance
 
-1. **Daniel** prepares two small checked editions plus a reference, an excluded document, an overlapping passage and an unresolved heading. Freeze metadata and a provision registry with a second reader.
-2. **Daniel** implements exact lookup first. Then add candidate mapping, deduplication, ordered scoped filtering and the adapter. Reject drift, duplicate IDs, unverified editions, incomplete builds and wrong triples. Check the prefixed query length.
-3. **Ricky** injects the adapter through `Workflow(sources=...)` in a separate test. Preserve case isolation, approval boundaries and history. Jasmine checks citation use. Frankie exposes location and unresolved-source failures.
+1. **Daniel and Ricky** agree on two small editions, a reference, an excluded document, an overlapping passage and an unresolved heading. Check the provision registry against the originals with a second reader.
+2. **Daniel** confirms the stable chunk identifiers and source/version fields, then connects scoped ranking to the checked provision keys. Test overlaps, unknown mappings, incomplete builds and the prefixed query length.
+3. **Ricky** supplies the reviewed lookup and tests the workflow against the shared fixture. Preserve case isolation, approval boundaries and history. Jasmine checks citation use. Frankie exposes location and unresolved-source failures.
 4. **Team** runs `python -m unittest src.evaluations.test_sources src.evaluations.test_workflow` and repeats the contract against the adapter fixture. Verify wrong editions, cross-pair leaks, empty scope, duplicate hits, reference promotion only after G2, drift between searches and failure before drafting on missing originals. Confirm identical originals persist through approval and export.
 5. Before integration, demonstrate one public case with the later published answer held back, report missing mappings and record a clean restart. Keep offline demonstrations independent. The current tests exercise the fixture and graph, without certifying any live embedding or PDF adapter.

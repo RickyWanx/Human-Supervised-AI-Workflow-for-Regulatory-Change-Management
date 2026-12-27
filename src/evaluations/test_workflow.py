@@ -10,7 +10,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from src.agents import roles
-from src.retrieval.sources import SyntheticSources, search_index
+from src.retrieval.sources import SAMPLES, ReviewedSources, SyntheticSources, search_index
 from src.workflows import review
 from src.workflows.graph import Workflow
 
@@ -421,3 +421,20 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(self.case["validation"]["skill"], roles.skill("validation.md")[1])
         self.approve()
         self.service.export_case(self.case["case_id"])
+
+    def test_reviewed_lookup_uses_only_eligible_editions_at_each_gate(self):
+        calls = []
+
+        def rank(query, documents, limit):
+            calls.append(documents)
+            return [(s.document, s.edition, s.provision) for s in SAMPLES if s.document in documents][:limit]
+
+        self.service = Workflow(sources=ReviewedSources(SAMPLES, rank))
+        self.case = self.service.create_case(intent=INTENT)
+        self.assertFalse(calls)
+        self.reach("G4")
+        self.assertEqual(calls, [{"INC@1", "OPS@1", "REC@1", "DEF@1"}, {"INC@1"}])
+        self.approve()
+        result = self.service.export_case(self.case["case_id"])
+        self.assertEqual(result["approvals"]["G3"]["value"]["sources"][TARGET], SAMPLES[0].model_dump())
+        self.assertEqual([row["provision"] for row in result["draft"]["changes"]], [TARGET])

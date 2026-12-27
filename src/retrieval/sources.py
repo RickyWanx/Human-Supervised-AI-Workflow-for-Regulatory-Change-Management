@@ -1,5 +1,6 @@
-"""Small authorized fixture and a read-only bridge to the existing excerpt search."""
+"""Reviewed provision lookup, synthetic fixtures and discovery-only excerpt search."""
 
+from collections.abc import Callable, Iterable
 from typing import Protocol
 
 from src.workflows.state import Source
@@ -9,6 +10,62 @@ class Sources(Protocol):
     def search_corpus(self, query: str, limit: int) -> list[Source]: ...
     def search_documents(self, query: str, documents: set[str], limit: int) -> list[Source]: ...
     def fetch_provision(self, document: str, edition: str, provision: str) -> Source: ...
+
+
+ProvisionKey = tuple[str, str, str]  # document key, edition, provision key
+Rank = Callable[[str, set[str], int], list[ProvisionKey]]
+
+
+class ReviewedSources:
+    """Resolve ranked keys against a small, independently checked edition snapshot.
+
+    The caller verifies originals before registration. Search cannot supply wording.
+    """
+
+    def __init__(self, originals: Iterable[Source], rank: Rank):
+        self._rank = rank
+        self._originals = {}
+        self._editions = {}
+        for record in originals:
+            source = Source.model_validate(record)
+            identity = (source.edition, source.title, source.source)
+            if self._editions.setdefault(source.document, identity) != identity:
+                raise ValueError("One document key must identify a single edition.")
+            if source.provision in self._originals:
+                raise ValueError("Duplicate provision key in the reviewed snapshot.")
+            self._originals[source.provision] = source
+
+    def fetch_provision(self, document: str, edition: str, provision: str) -> Source:
+        source = self._originals.get(provision)
+        if source is None or (source.document, source.edition) != (document, edition):
+            raise ValueError("No reviewed original for this provision and edition.")
+        return source.model_copy()
+
+    def search_corpus(self, query: str, limit: int = 12) -> list[Source]:
+        return self.search_documents(query, set(self._editions), limit)
+
+    def search_documents(self, query: str, documents: set[str], limit: int = 12) -> list[Source]:
+        if (not isinstance(query, str) or not query.strip() or len(query) > 3000
+                or type(limit) is not int or not 1 <= limit <= 12):
+            raise ValueError("Check the direction and retrieval limit.")
+        if not isinstance(documents, set):
+            raise ValueError("Provide a set of document keys.")
+        if not documents:
+            return []
+        if not documents <= self._editions.keys():
+            raise ValueError("The requested edition is outside the reviewed snapshot.")
+        keys = self._rank(query, documents.copy(), limit)
+        if not isinstance(keys, list) or len(keys) > limit:
+            raise ValueError("Invalid number of ranked provisions.")
+        hits = {}
+        for key in keys:
+            if not isinstance(key, tuple) or len(key) != 3 or not all(isinstance(v, str) for v in key):
+                raise ValueError("Expected a document, edition and provision key.")
+            if key[0] not in documents:
+                raise ValueError("Search returned an out-of-scope edition.")
+            original = self.fetch_provision(*key)
+            hits[original.provision] = original
+        return list(hits.values())
 
 
 def _sample(code, title, section, page, text):

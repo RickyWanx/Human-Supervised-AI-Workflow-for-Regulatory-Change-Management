@@ -55,7 +55,7 @@ python -m src.workflows.rag --help
 ```
 
 - **Implemented** · LangGraph pauses at four gates, records corrections, invalidates dependent approvals and saves cases in SQLite. Approved proposals export to JSON and Word. Redlining is visual. Word edits cannot be imported.
-- **Verified offline** · 55 tests with both dependency sets, including 20 legacy RAG tests. Streamlit AppTest exercised clarification, reapproval, revision, editing, resumption and all three download controls. External model calls used stubs. The minimal install skips three optional checks.
+- **Verified offline** · 62 tests with both dependency sets, including 20 legacy RAG tests. Streamlit AppTest exercised clarification, reapproval, revision, editing, resumption and all three download controls. External model calls used stubs. The minimal install skips three optional checks.
 - **Open** · The scripted example uses four documents and five provisions. Public-source integration, model quality, usable scale and formal evaluation remain open. The [retrieval CLI](src/workflows/rag.py) may download a model. Its inferred headings and excerpts cannot establish an amendment baseline. External answering requires `--send-to-openai`.
 
 Case data lives in the Git-ignored `data/poc.sqlite3` and SQLite sidecar files. Protect these local files and downloaded exports. Storage has no tamper-proof audit or production access controls. Schema and scope checks cannot establish policy correctness, citation relevance or immunity to prompt injection. Formal AI evaluation and production deployment are deferred.
