@@ -1,6 +1,7 @@
 """Word extracts from a single checked proposal. The source document is never modified."""
 
 import re
+from datetime import datetime
 from difflib import SequenceMatcher
 from io import BytesIO
 
@@ -38,6 +39,8 @@ def _render(proposal, *, redline):
     label = "Visual redline" if redline else "Clean wording"
     doc.core_properties.title = f"Proposed amendments · {label}"
     doc.core_properties.author = "Regulatory Change Management Project Team"
+    doc.core_properties.comments = ""
+    doc.core_properties.created = doc.core_properties.modified = datetime.fromisoformat(proposal["updated"])
     section.header.paragraphs[0].text = f"AMENDMENT PROPOSAL     /     {label.upper()}"
     section.footer.paragraphs[0].text = f"Case {proposal['case_id']}    /    Draft version {draft['version']}"
     doc.add_heading("Proposed amendments", 0)
