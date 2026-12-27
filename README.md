@@ -1,6 +1,6 @@
-# Agentic System for Regulatory Change Management
+# Human-Supervised AI Workflow for Regulatory Change Management
 
-A local proof of concept for reviewing proposed regulatory amendments. A reviewer decides policy direction, document roles, the provision plan and the exact wording. LangGraph pauses at each decision and saves the case in SQLite.
+A local prototype for preparing traceable regulatory amendments. A reviewer decides policy direction, document roles, the provision plan and the exact wording. The project examines what reviewers correct and how much effort this takes. [Detailed Project Plan](docs/reports/detailed-plan/Detailed-Project-Plan.pdf) · [Editable source](docs/reports/detailed-plan/Plan.md)
 
 **Use public or synthetic material only.** The default demonstration uses a scripted incident-reporting example. It works offline after installation. It requires no API key, embedding model, PDF corpus or vector database.
 
@@ -22,12 +22,12 @@ Open [the local review app](http://127.0.0.1:8501). Keep it on localhost. One pr
 ## Walk through a case
 
 1. **Create.** Set the reviewer label. Keep **Offline mock**, use the prefilled 24-hour reporting example and choose **Start review**. Copy the full case ID from the sidebar. For multiple options, try “Improve incident reporting” instead.
-2. **G1 · Policy direction.** Inspect assumptions and questions. Combine options or edit **Direction to approve**. Approve the direction to start discovery.
+2. **G1 · Policy direction.** Inspect assumptions and questions. When a question appears, select an option or enter a direction resolving it. Approval starts discovery.
 3. **G2 · Document scope.** Add or remove items in **Documents under review**, expand evidence and correct classifications and reasons. Keep Incident reporting as **amend** and Operational response as **reference** for the sample. Only amendment documents can be edited. Excluded documents stay out of drafting.
-4. **G3 · Amendment plan.** Inspect the original, amend the plan or select other eligible provisions. Keep the target provision among its evidence. Approve the plan to generate wording and run validation.
+4. **G3 · Amendment plan.** Review each selected original, proposed change and rationale. Include the target and all evidence needed for each change. Approve the plan to generate wording and run validation.
 5. **G4 · Draft approval.** Check the original, replacement, diff, rationale, citations and findings. The sample flags a 48-hour internal escalation deadline. Inspect that issue before deciding. Use **Edit wording**, leave the text field and choose **Save edits and validate**. Alternatively, open **Request revision or clarification**, enter “use shall” and choose **Request revision**. Each revision creates a new version.
 6. **Return and resume.** Before final approval, open **Return to an earlier gate**, select G1 and confirm **Return to G1**. Reapprove the affected decisions. Expand **Review and draft history** to inspect earlier versions. To test recovery, stop the server with Ctrl+C, rerun the Streamlit command, paste the case ID and choose **Resume case**. Only submitted actions persist.
-7. **Export.** Resolve or explicitly acknowledge findings, then choose **Approve exact draft** and **Export approved proposal**. The JSON contains the current approvals, source records, wording, diff and validation. Full review history stays local. Completed cases are read-only. No authoritative document is changed.
+7. **Export.** Resolve or explicitly acknowledge findings, then choose **Approve exact draft** and **Export approved proposal**. The JSON contains the current approvals, source records, wording, diff and validation. Download clean and visual redline DOCX extracts of the same version. Full review history stays local. Completed cases are read-only. No authoritative document is changed.
 
 ## Optional model execution
 
@@ -39,30 +39,24 @@ The default is two attempts per role including the initial call. Set `POC_ATTEMP
 
 ## Verification and status
 
-With the POC dependencies installed, run
+With `requirements-poc.txt` installed, run
 
 ```sh
-python -m unittest src.evaluations.test_workflow -v
+python -m unittest src.evaluations.test_workflow src.evaluations.test_sources src.evaluations.test_word
 ```
 
-To include the existing retrieval prototype, install the original dependencies as well.
+For the separate PDF retrieval prototype and all tests, also run
 
 ```sh
 python -m pip install -r requirements.txt
 python -m pip check
-python -m unittest src.evaluations.test_workflow src.evaluations.test_rag -v
+python -m unittest discover -s src/evaluations
 python -m src.workflows.rag --help
 ```
 
-| Area | Evidence from this POC |
-| --- | --- |
-| Coordinator plan | [ADRs 0001–0007](docs/decisions/) and [workflow](docs/Architecture.md). Team integration contracts remain provisional. |
-| Implemented | Five role projections, four LangGraph interrupts, human corrections, version checks, reversible approvals, history, SQLite restart, Streamlit and JSON export |
-| Checked offline | 18 workflow and 20 existing RAG tests passed together on Python 3.12. The minimal install skips three checks requiring optional SDK or retrieval packages. |
-| Checked in Chromium | Combined options, changed scope, revised and manually edited drafts, returned to G1/G2/G3, restarted the server, resumed by ID and verified the downloaded JSON against renewed approvals |
-| Implemented with limited verification | OpenAI calls tested through a stubbed SDK. PDF excerpt mapping tested with stubbed retrieval. Live calls, real corpus integration and actual drafting guidance remain unverified. |
-
-The synthetic corpus contains four documents and five provisions. The mock uses fixed rules and supports limited feedback. It cannot interpret arbitrary regulatory changes. The existing [retrieval CLI](src/workflows/rag.py) remains separate. Its PDF versions and inferred headings cannot establish an exact editing baseline. Indexing and search may download an embedding model, and `ask` requires `--send-to-openai`.
+- **Implemented** · LangGraph pauses at four gates, records corrections, invalidates dependent approvals and saves cases in SQLite. Approved proposals export to JSON and Word. Redlining is visual. Word edits cannot be imported.
+- **Verified offline** · 55 tests with both dependency sets, including 20 legacy RAG tests. Streamlit AppTest exercised clarification, reapproval, revision, editing, resumption and all three download controls. External model calls used stubs. The minimal install skips three optional checks.
+- **Open** · The scripted example uses four documents and five provisions. Public-source integration, model quality, usable scale and formal evaluation remain open. The [retrieval CLI](src/workflows/rag.py) may download a model. Its inferred headings and excerpts cannot establish an amendment baseline. External answering requires `--send-to-openai`.
 
 Case data lives in the Git-ignored `data/poc.sqlite3` and SQLite sidecar files. Protect these local files and downloaded exports. Storage has no tamper-proof audit or production access controls. Schema and scope checks cannot establish policy correctness, citation relevance or immunity to prompt injection. Formal AI evaluation and production deployment are deferred.
 
@@ -70,5 +64,6 @@ Case data lives in the Git-ignored `data/poc.sqlite3` and SQLite sidecar files. 
 
 - [Proposal, milestones and responsibilities](docs/Proposal.md)
 - [Workflow, interface contracts and safety boundaries](docs/Architecture.md)
+- [Retrieval integration contract](docs/Retrieval.md)
 - [Technical decisions](docs/decisions/)
 - [Meeting agendas and minutes](docs/meetings/)
