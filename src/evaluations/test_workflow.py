@@ -518,6 +518,38 @@ class WorkflowTests(unittest.TestCase):
             self.assertEqual(data[key], text)
             self.assertEqual(self.case[artifact]["skill"], version)
 
+    def test_resume_retains_previous_draft_version_and_labels_new_validation(self):
+        with patch.object(roles, "configured_model", return_value="earlier-mock"):
+            self.case = self.service.create_case(intent=INTENT)
+            self.reach("G4")
+        self.act("edit", {"wording": {TARGET: "Institutions shall report within 24 hours of discovery."}})
+        self.assertEqual(self.case["draft"]["model"], "earlier-mock")
+        self.assertEqual(self.case["validation"]["model"], roles.configured_model("mock", False))
+        self.act("revise", {"feedback": "Use 36 hours."})
+        self.assertEqual(self.case["draft"]["model"], roles.configured_model("mock", False))
+        self.assertEqual(self.case["model"], "earlier-mock")
+
+    def test_model_questions_are_recorded_but_never_copied_into_the_search(self):
+        def fake(role, inputs, **kwargs):
+            if role == "interpret":
+                return {"options": [], "questions": ["What starts the clock?"]}
+            return roles.mock(role, inputs)
+
+        sources = SyntheticSources()
+        service = Workflow(sources=sources)
+        with (patch.object(roles, "configured_model", return_value="stub"),
+              patch.object(roles, "propose", side_effect=fake),
+              patch.object(sources, "search_corpus", wraps=sources.search_corpus) as search):
+            case = service.create_case(intent="Require earlier reporting.", mode="openai", consent=True)
+            with self.assertRaisesRegex(ValueError, "every clarification"):
+                service.submit_review(**ticket(case), action="approve", payload={"direction": "Report in 24 hours."})
+            search.assert_not_called()
+            case = service.submit_review(**ticket(case), action="approve",
+                                         payload={"direction": "Report in 24 hours.", "answers": ["Use discovery."]})
+            search.assert_called_once_with("Report in 24 hours.\nUse discovery.", 12)
+            self.assertEqual(case["gate"], "G2")
+            self.assertIn("What starts the clock?", json.dumps(case["approvals"]["G1"]))
+
 
 class ReviewInterfaceTests(unittest.TestCase):
     def test_direction_and_unsaved_edit_controls(self):

@@ -43,8 +43,11 @@ def run_step(state, step, sources):
     approvals = state["approvals"]
     version = state["version"] + 1
 
+    # A local case can resume after an upgrade. Preserve its earlier artifact labels.
+    model = roles.configured_model("mock", False) if intake["mode"] == "mock" else state["model"]
+
     def propose(**inputs):
-        return roles.propose(step, inputs, mode=intake["mode"], model=state["model"], consent=intake["consent"])
+        return roles.propose(step, inputs, mode=intake["mode"], model=model, consent=intake["consent"])
 
     feedback = state["feedback"]
     if step == "interpret":
@@ -74,7 +77,7 @@ def run_step(state, step, sources):
         output = propose(**review.draft_context(state), guidance=guidance, feedback=feedback,
                          previous=state["draft"].get("changes", []))
         draft = dict(**output, depends=depends, skill=skill, version=version,
-                     model=state["model"], mode=intake["mode"], author="drafting role")
+                     model=model, mode=intake["mode"], author="drafting role")
         review.check_draft({**state, "draft": draft})
         return dict(step="validate", draft=draft, version=version)
     else:
@@ -84,7 +87,7 @@ def run_step(state, step, sources):
         result = propose(**review.draft_context(state), validation_guidance=guidance,
                          draft={"changes": draft["changes"], "issues": draft["issues"]})
         require(all(item["provision"] in diffs for item in result["findings"]), "Unknown finding target.")
-        validation = dict(**result, diffs=diffs, version=draft["version"], skill=skill)
+        validation = dict(**result, diffs=diffs, version=draft["version"], skill=skill, model=model)
         return dict(step="human", status="pending", validation=validation, version=state["version"])
     return dict(step="human", status="pending", proposal=proposal, version=version)
 
