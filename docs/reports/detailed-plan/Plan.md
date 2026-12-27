@@ -132,4 +132,4 @@ The project will test whether recording the policy choice, source edition and re
 
 [5] Gao, T., Yen, H., Yu, J. and Chen, D. (2023). Enabling large language models to generate text with citations. Proceedings of the 2023 Conference on Empirical Methods in Natural Language Processing, pp. 6465–6488. https://doi.org/10.18653/v1/2023.emnlp-main.398
 
-[6] Regulatory Change Management Project Team (2026). Initial Supervisor Consultation. Meeting minutes, 17 December, sections 1–7. https://github.com/RickyWanx/Agentic-System-for-Regulatory-Change-Management/blob/8da84a929b12aa90d47f686f0a32e912cd15d606/docs/meetings/2026-12-17/minutes.pdf
+[6] Regulatory Change Management Project Team (2026). Initial Supervisor Consultation. Meeting minutes, 17 December, sections 1–7. https://github.com/RickyWanx/Human-Supervised-AI-Workflow-for-Regulatory-Change-Management/blob/8da84a929b12aa90d47f686f0a32e912cd15d606/docs/meetings/2026-12-17/minutes.pdf
