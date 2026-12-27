@@ -33,13 +33,19 @@ SAMPLES = (
 class SyntheticSources:
     """Only the synthetic catalog has verified editions and exact text in this demo."""
 
-    def search_corpus(self, query, limit=12):
+    @staticmethod
+    def _rank(query, limit, candidates):
+        if not query.strip() or not 1 <= limit <= 12:
+            raise ValueError("Provide a direction and a limit between 1 and 12.")
         terms = set(query.lower().split())
-        ranked = sorted(SAMPLES, key=lambda item: -len(terms & set(item.text.lower().split())))
+        ranked = sorted(candidates, key=lambda item: -len(terms & set(item.text.lower().split())))
         return [item.model_copy() for item in ranked[:limit]]
 
+    def search_corpus(self, query, limit=12):
+        return self._rank(query, limit, SAMPLES)
+
     def search_documents(self, query, documents, limit=12):
-        return [item for item in self.search_corpus(query) if item.document in documents][:limit]
+        return self._rank(query, limit, (item for item in SAMPLES if item.document in documents))
 
     def fetch_provision(self, document, edition, provision):
         for item in SAMPLES:
