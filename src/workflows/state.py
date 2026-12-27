@@ -36,7 +36,8 @@ class Source(Record):
     section: Text
     page: int = Field(gt=0)
     source: Text
-    text: Text
+    # Preserve source spacing verbatim. Never trim a supplied original.
+    text: str = Field(min_length=1, pattern=r"\S")
 
 
 class Option(Record):

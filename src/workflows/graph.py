@@ -17,11 +17,18 @@ from src.workflows.review import require
 from src.workflows.state import Case, Intake, Review, Source, now, record
 
 
-def exact_sources(sources, results):
+def exact_sources(sources, results, *, approved=None):
     require(isinstance(results, list) and 0 < len(results) <= 12, "Check the number of source passages.")
     originals = {}
+    editions = {}
     for item in results:
         hit = Source.model_validate(item)
+        # A provider's filter is not an authorization boundary. Check before resolving.
+        if approved is not None:
+            require(approved.get(hit.provision) == hit.model_dump(), "Scoped results changed. Reopen G2.")
+        identity = (hit.edition, hit.title, hit.source)
+        require(editions.setdefault(hit.document, identity) == identity,
+                "A document key must identify a single source edition.")
         exact = Source.model_validate(sources.fetch_provision(hit.document, hit.edition, hit.provision))
         require(hit == exact and hit.provision not in originals, "Check source identity and edition.")
         originals[hit.provision] = exact.model_dump()
@@ -54,9 +61,8 @@ def run_step(state, step, sources):
         scope = approvals["G2"]["value"]
         direction = approvals["G1"]["value"]["direction"]
         amend = {d["document"] for d in scope["documents"] if d["role"] == "amend"}
-        originals = exact_sources(sources, sources.search_documents(direction, amend, 12))
-        require(all(s["document"] in amend and scope["sources"].get(k) == s for k, s in originals.items()),
-                "Scoped results changed. Reopen G2.")
+        approved = {k: v for k, v in scope["sources"].items() if v["document"] in amend}
+        originals = exact_sources(sources, sources.search_documents(direction, amend, 12), approved=approved)
         references = {k: v for k, v in scope["sources"].items() if v["document"] not in amend}
         proposal = propose(direction=direction, originals=list(originals.values()),
                            references=list(references.values()), feedback=feedback)
@@ -64,7 +70,7 @@ def run_step(state, step, sources):
         review.check_plan(proposal["entries"], catalog, scope["documents"])
         proposal["sources"] = catalog
     elif step == "draft":
-        guidance, skill = roles.drafting_guidance()
+        guidance, skill = roles.skill("drafting.md")
         output = propose(**review.draft_context(state), guidance=guidance, feedback=feedback,
                          previous=state["draft"].get("changes", []))
         draft = dict(**output, depends=depends, skill=skill, version=version,
@@ -74,9 +80,11 @@ def run_step(state, step, sources):
     else:
         diffs = review.check_draft(state)
         draft = state["draft"]
-        result = propose(**review.draft_context(state), draft={"changes": draft["changes"], "issues": draft["issues"]})
+        guidance, skill = roles.skill("validation.md")
+        result = propose(**review.draft_context(state), validation_guidance=guidance,
+                         draft={"changes": draft["changes"], "issues": draft["issues"]})
         require(all(item["provision"] in diffs for item in result["findings"]), "Unknown finding target.")
-        validation = dict(**result, diffs=diffs, version=draft["version"])
+        validation = dict(**result, diffs=diffs, version=draft["version"], skill=skill)
         return dict(step="human", status="pending", validation=validation, version=state["version"])
     return dict(step="human", status="pending", proposal=proposal, version=version)
 
@@ -93,7 +101,7 @@ def build_graph(saver, sources: Sources, attempts):
                     elif isinstance(exc, ValueError):
                         reason = "Check the source, structured output and model configuration."
                     else:
-                        reason = "Check provider access, the source adapter and drafting guidance."
+                        reason = "Check provider access, the source adapter and role guidance."
                 else:
                     event = {key: result[key] for key in ("proposal", "draft", "validation") if key in result}
                     return {**result, **record(state, step, version=result["version"], attempts=attempt, **event)}

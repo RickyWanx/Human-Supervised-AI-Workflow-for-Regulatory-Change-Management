@@ -66,6 +66,11 @@ def check_draft(state):
     draft = state["draft"]
     require(draft["depends"] == dependencies(state, "G4"), "Draft approvals are outdated.")
     context = draft_context(state)
+    scope = state["approvals"]["G2"]["value"]
+    originals = context["originals"]
+    require(all(source["provision"] == key and scope["sources"].get(key) == source
+                for key, source in originals.items()), "Originals changed. Reopen G2.")
+    check_plan(context["entries"], originals, scope["documents"])
     entries = {item["provision"]: item for item in context["entries"]}
     changes = draft["changes"]
     require(len(changes) == len(entries) and {c["provision"] for c in changes} == entries.keys(),
@@ -75,8 +80,8 @@ def check_draft(state):
         key = change["provision"]
         original = context["originals"][key]["text"]
         refs = change["evidence"]
-        require(key in refs and set(refs) <= context["originals"].keys(),
-                "Citations must include the target provision and resolve to approved evidence.")
+        require(key in refs and set(refs) <= set(entries[key]["evidence"]),
+                "Citations must include the target and use evidence approved for this amendment.")
         require(change["wording"].splitlines() != original.splitlines(),
                 "Replacement text must differ from the original.")
         diffs[key] = "\n".join(unified_diff(original.splitlines(), change["wording"].splitlines(),
@@ -88,13 +93,25 @@ def check_final(state):
     validation = state["validation"]
     require(validation and validation["version"] == state["draft"]["version"]
             and validation["diffs"] == check_draft(state), "Validate this exact draft before approval.")
+    # A line diff alone misses changes to citations, rationale or line endings.
+    for field in ("draft", "validation"):
+        recorded = next((e[field] for e in reversed(state["history"]) if field in e), None)
+        require(state[field] == recorded, "The reviewed content has changed. Validate again.")
+    for gate, approval in state["approvals"].items():
+        recorded = next((e["approval"] for e in reversed(state["history"])
+                         if e["event"] == "approve" and e["gate"] == gate), None)
+        require(approval == recorded, f"Renew the changed approval at {gate}.")
     return bool(validation["findings"] or state["draft"]["issues"])
 
 
 def approved_value(state, payload):
     gate = state["gate"]
     if gate == "G1":
-        return Direction.model_validate(payload).model_dump()
+        direction = Direction.model_validate(payload).direction
+        if state["proposal"]["questions"]:
+            require(direction.casefold().split() != state["intake"]["intent"].casefold().split(),
+                    "Resolve the clarification in the approved direction or request a revision.")
+        return {"direction": direction}
     if gate == "G4":
         final = Final.model_validate(payload)
         require(not check_final(state) or final.acknowledge, "Acknowledge or resolve all policy findings.")

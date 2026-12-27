@@ -10,20 +10,23 @@ from pathlib import Path
 from src.workflows.state import Draft, Findings, Options, Plan, Scope
 
 ROLES = {
-    "interpret": (Options, "Interpret intent. Give distinct options only where ambiguous. Ask targeted questions."),
+    "interpret": (Options, "Interpret intent. Separate assumptions from instructions. If actor, action, trigger, "
+                           "deadline or exceptions are materially unclear, ask a focused question about each "
+                           "missing choice. Offer alternatives with their consequences. Do not silently guess."),
     "discover": (Scope, "Classify supplied document editions as amend, reference or exclude. Cite their provision IDs."),
     "plan": (Plan, "Plan exact changes only in amend documents. Cite the target provision and relevant approved IDs."),
-    "draft": (Draft, "Use the trusted guidance. Replace each planned provision once. Cite its ID and relevant evidence."),
+    "draft": (Draft, "Use the trusted guidance. Replace each planned provision once. Cite its ID and only "
+                     "evidence listed in that entry. Reference context cannot supply extra targets."),
     "validate": (Findings, "Identify policy drift, unsupported obligations, contradictions and terminology issues. "
                            "Use only affected provision IDs. Flag concerns for human attention."),
 }
 
 
-def drafting_guidance():
-    content = Path(__file__).with_name("drafting.md").read_bytes()
+def skill(filename):
+    content = Path(__file__).with_name(filename).read_bytes()
     if not content.strip() or len(content) > 16000:
-        raise ValueError("Check the drafting guidance file.")
-    return content.decode("utf-8"), "drafting.md@" + sha256(content).hexdigest()
+        raise ValueError("Check the role guidance file.")
+    return content.decode("utf-8"), filename + "@" + sha256(content).hexdigest()
 
 
 def configured_model(mode, consent):
@@ -49,7 +52,7 @@ def propose(role, inputs, *, mode, model, consent):
 
         # Only the checked-in skill is trusted guidance. No model has callable tools.
         data = inputs.copy()
-        guidance = data.pop("guidance", "")
+        guidance = data.pop("validation_guidance" if role == "validate" else "guidance", "")
         token_limit = int(os.getenv("POC_MAX_OUTPUT_TOKENS", "3500"))
         if not 256 <= token_limit <= 8000:
             raise ValueError("Choose a token limit between 256 and 8000.")
@@ -84,6 +87,8 @@ def mock(role, data):
                                     assumptions="Discovery starts the clock.", rationale=benefit,
                                     scope="Initial material incident reports", outcome=benefit,
                                     tradeoff="Balance speed against the completeness of the initial report."))
+        elif not re.search(r"\b(discovery|confirmation|detection|confirmed|detected|discovered)\b", primary, re.I):
+            questions.append("Does the deadline run from discovery or confirmation of the incident?")
         return {"options": options, "questions": questions}
 
     if role == "discover":
@@ -150,6 +155,9 @@ def mock(role, data):
         elif deadline and not re.search(rf"\b{deadline[1]}\s*hours?\b", change["wording"], re.I):
             findings.append(dict(severity="concern", provision=key,
                                  message="The proposed deadline may differ from the policy direction."))
+        elif ("confirmation" in data["direction"].lower() and "discovery" in change["wording"].lower()):
+            findings.append(dict(severity="concern", provision=key,
+                                 message="Check the reporting trigger. The draft still uses discovery."))
         elif (deadline and int(deadline[1]) < 48 and "OPS@1:4.1" in data["originals"]
               and "OPS@1:4.1" not in planned):
             findings.append(dict(severity="warning", provision=key,

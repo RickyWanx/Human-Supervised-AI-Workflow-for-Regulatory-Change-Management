@@ -80,7 +80,7 @@ def policy(proposal, token):
             for field in ("rationale", "assumptions", "scope", "outcome", "tradeoff"):
                 st.text(f"{field.capitalize()} · {option[field]}")
     picks = st.multiselect("Options to combine", range(1, len(options) + 1),
-                           default=[1] if options else [], format_func=lambda n: f"Option {n}", key=token)
+                           default=[1] if options and not proposal["questions"] else [], format_func=lambda n: f"Option {n}", key=token)
     text = "\n".join(options[i - 1]["direction"] for i in picks)
     return {"direction": st.text_area("Direction to approve", text, key=f"{token}-direction-{picks}")}
 
@@ -123,10 +123,11 @@ def plan(proposal, token, case):
     with st.expander("All approved source passages"):
         for source in sources.values():
             source_text(source)
+    st.caption(f"{len(chosen)} selected out of {len(targets)} eligible provisions. Approval covers every selection.")
     result = []
     for key in chosen:
         row = suggested.get(key, {})
-        with st.container(border=True):
+        with st.expander(f"{key} · page {sources[key]['page']}", expanded=len(chosen) <= 3 or not row):
             st.markdown("**Original provision**")
             source_text(sources[key])
             change = st.text_area("Planned change", row.get("change", ""), key=f"{token}-{key}-change")
@@ -152,10 +153,12 @@ def draft(case, token, submit):
             st.text(row["wording"])
             st.code(validation["diffs"][key], language="diff", wrap_lines=True)
             st.text("Rationale · " + row["rationale"])
-            with st.expander("Citations and drafting guidance"):
+            with st.expander("Citations and guidance versions"):
                 for ref in row["evidence"]:
                     source_text(sources[ref])
                 st.text(current["skill"])
+                if "skill" in validation:
+                    st.text(validation["skill"])
             if not final:
                 with st.expander("Edit wording"):
                     wording = st.text_area("Replacement wording", row["wording"], key=f"{token}-{key}-edit")

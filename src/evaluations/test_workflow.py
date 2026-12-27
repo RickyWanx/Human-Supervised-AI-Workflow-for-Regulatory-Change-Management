@@ -329,3 +329,95 @@ class WorkflowTests(unittest.TestCase):
         retrieve.assert_called_once_with(Path(".index"), INTENT, 3)
         self.assertEqual(item["version_status"], "unknown")
         self.assertFalse(item["exact"])
+
+    def test_scoped_search_cannot_trigger_an_unapproved_lookup(self):
+        sources = SyntheticSources()
+        self.service = Workflow(sources=sources)
+        self.case = self.service.create_case(intent=INTENT)
+        self.approve()
+        for doc, key in (("REC@1", "REC@1:3.1"), ("DEF@1", "DEF@1:1.3")):
+            hit = sources.fetch_provision(doc, "1", key)
+            with (patch.object(sources, "search_documents", return_value=[hit]),
+                  patch.object(sources, "fetch_provision", wraps=sources.fetch_provision) as lookup):
+                if self.case["gate"] == "G2":
+                    self.approve()
+                else:
+                    self.act("retry", {})
+                self.assertEqual(self.case["status"], "blocked")
+                lookup.assert_not_called()
+
+    def test_one_document_key_cannot_cover_multiple_editions(self):
+        sources = SyntheticSources()
+        hits = sources.search_documents(INTENT, {"INC@1"})
+        hits[1].edition = "2"
+        with (patch.object(sources, "search_corpus", return_value=hits),
+              patch.object(sources, "fetch_provision", side_effect=hits)):
+            self.service = Workflow(sources=sources, attempts=1)
+            self.case = self.service.create_case(intent=INTENT)
+            self.approve()
+        self.assertEqual(self.case["status"], "blocked")
+
+    def test_citations_cannot_borrow_another_targets_evidence(self):
+        self.reach("G2")
+        self.act("revise", {"feedback": "Amend OPS"})
+        self.approve()
+        self.approve()
+        first, second = self.case["draft"]["changes"]
+        first["evidence"].append(second["provision"])
+        with self.assertRaisesRegex(ValueError, "Citations"):
+            review.check_draft(self.case)
+
+    def test_export_rechecks_document_role_and_exact_validated_content(self):
+        self.reach("G4")
+        self.approve()
+        for field in ("role", "wording", "rationale", "metadata", "findings", "direction"):
+            state = self.service.get_case(self.case["case_id"])
+            if field == "role":
+                for row in state["approvals"]["G2"]["value"]["documents"]:
+                    if row["document"] == "INC@1":
+                        row["role"] = "reference"
+            elif field == "direction":
+                state["approvals"]["G1"]["value"]["direction"] = "A new decision."
+            elif field == "metadata":
+                state["approvals"]["G3"]["value"]["sources"][TARGET]["page"] += 1
+            elif field == "findings":
+                state["validation"]["findings"] = []
+            else:
+                state["draft"]["changes"][0][field] += "\n"
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                review.export_approved(state)
+
+    def test_missing_trigger_prompts_and_blocks_unchanged_intent(self):
+        intent = "Report material incidents within 24 hours."
+        self.case = self.service.create_case(intent=intent)
+        self.assertIn("discovery", self.case["proposal"]["questions"][0])
+        with self.assertRaisesRegex(ValueError, "clarification"):
+            self.act("approve", {"direction": intent})
+        self.act("approve", {"direction": INTENT})
+        self.assertEqual(self.case["gate"], "G2")
+
+    def test_mock_flags_confirmed_direction_with_unchanged_trigger(self):
+        self.act("approve", {"direction": "Report within 24 hours of confirmation."})
+        self.approve()
+        self.approve()
+        self.assertIn("trigger", self.case["validation"]["findings"][0]["message"])
+
+    def test_validation_failure_and_retry_preserve_draft_and_record_guidance(self):
+        self.reach("G3")
+        original = roles.skill
+
+        def missing_validation(name):
+            if name == "validation.md":
+                raise OSError("private path")
+            return original(name)
+
+        with patch.object(roles, "skill", side_effect=missing_validation):
+            self.approve()
+        self.assertEqual(self.case["status"], "blocked")
+        self.assertNotIn("private path", json.dumps(self.case))
+        draft = self.case["draft"]
+        self.act("retry", {})
+        self.assertEqual(self.case["draft"], draft)
+        self.assertEqual(self.case["validation"]["skill"], roles.skill("validation.md")[1])
+        self.approve()
+        self.service.export_case(self.case["case_id"])
