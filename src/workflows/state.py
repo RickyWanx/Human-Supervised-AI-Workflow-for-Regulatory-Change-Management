@@ -1,5 +1,6 @@
 """Only JSON-compatible data crosses a checkpoint. Boundary models reject extra keys."""
 
+import re
 from datetime import datetime, timezone
 from typing import Annotated, Literal, TypedDict
 
@@ -56,6 +57,17 @@ class Options(Record):
 
 class Direction(Record):
     direction: Text
+    answers: list[Text] = Field(default_factory=list, max_length=5)
+
+
+def reporting_choices(text):
+    """Recognised alternatives for the offline incident-reporting exercise only."""
+    text = text.casefold()
+    text = re.sub(r"\b(\d+)\s*(?:or|to|/|[-–])\s*(?=\d+\s*hours?\b)", r"\1 hours or ", text)
+    hours = re.findall(r"(?<![\w.-])(\d+)\s*hours?\b", text)
+    triggers = re.findall(r"\b(discovery|discovered|confirmation|confirmed|detection|detected)\b", text)
+    names = {"discovered": "discovery", "confirmed": "confirmation", "detected": "detection"}
+    return list(dict.fromkeys(int(h) for h in hours)), list(dict.fromkeys(names.get(t, t) for t in triggers))
 
 
 class Document(Record):

@@ -7,7 +7,7 @@ from hashlib import sha256
 from importlib.util import find_spec
 from pathlib import Path
 
-from src.workflows.state import Draft, Findings, Options, Plan, Scope
+from src.workflows.state import Draft, Findings, Options, Plan, Scope, reporting_choices
 
 ROLES = {
     "interpret": (Options, "Interpret intent. Separate assumptions from instructions. If actor, action, trigger, "
@@ -73,22 +73,31 @@ def mock(role, data):
     """A scripted incident-reporting example. No inference about other regulations."""
     feedback = data.get("feedback", "")
     if role == "interpret":
-        primary = data["preferred"] or data["intent"]
-        if feedback:
-            primary = feedback
-        options = [dict(direction=primary, assumptions="Material incidents only.",
-                        rationale="Follow the stated objective.", scope="Incident reporting",
-                        outcome="A defined reporting obligation.", tradeoff="Shorter deadlines may limit initial detail.")]
+        primary = feedback or data["preferred"] or data["intent"]
+        context = "\n".join([data["intent"], data["preferred"], data["constraints"], feedback])
+        hours, triggers = reporting_choices(context)
         questions = []
-        if not re.search(r"\d+\s*hours?", primary, re.I):
-            questions.append("What deadline and trigger should apply to the initial report?")
-            for hours, benefit in [(24, "Faster notice"), (48, "More time for assessment")]:
-                options.append(dict(direction=f"Report material incidents within {hours} hours of discovery.",
-                                    assumptions="Discovery starts the clock.", rationale=benefit,
-                                    scope="Initial material incident reports", outcome=benefit,
-                                    tradeoff="Balance speed against the completeness of the initial report."))
-        elif not re.search(r"\b(discovery|confirmation|detection|confirmed|detected|discovered)\b", primary, re.I):
-            questions.append("Does the deadline run from discovery or confirmation of the incident?")
+        if len(hours) != 1 or not hours[0]:
+            questions.append("Which single reporting deadline applies, in hours?" if len(hours) > 1
+                             else "How many hours should institutions have to report?")
+        if len(triggers) != 1:
+            questions.append("When does the clock start, at discovery or confirmation of the incident?")
+        options = []
+        if not questions and reporting_choices(primary) == (hours, triggers):
+            options.append(dict(direction=primary, assumptions="Material incidents only.",
+                                rationale="Follow the stated objective.", scope="Incident reporting",
+                                outcome="A defined reporting obligation.",
+                                tradeoff="Shorter deadlines may limit initial detail."))
+        else:
+            for duration in ([n for n in hours if n] or [24, 48])[:2]:
+                for trigger in (triggers or ["discovery", "confirmation"])[:2]:
+                    options.append(dict(
+                        direction=f"Report material incidents within {duration} hours of {trigger}.",
+                        assumptions=f"The clock starts at {trigger}.",
+                        rationale="Illustrative choice for the reviewer.", scope="Initial material incident reports",
+                        outcome=f"The initial notice is due {duration} hours after {trigger}.",
+                        tradeoff=("Verification may delay notice." if trigger == "confirmation"
+                                  else "The first report may contain unverified information.")))
         return {"options": options, "questions": questions}
 
     if role == "discover":

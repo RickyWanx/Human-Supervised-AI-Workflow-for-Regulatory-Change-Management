@@ -3,7 +3,7 @@
 from difflib import unified_diff
 
 from src.workflows.state import (
-    GATES, Case, Direction, Edit, Feedback, Final, Plan, Reopen, Review, Scope, now, record,
+    GATES, Case, Direction, Edit, Feedback, Final, Plan, Reopen, Review, Scope, now, record, reporting_choices,
 )
 
 STEPS = dict(zip(GATES, ("interpret", "discover", "plan", "draft")))
@@ -104,14 +104,39 @@ def check_final(state):
     return bool(validation["findings"] or state["draft"]["issues"])
 
 
+def policy_decision(state, payload):
+    """Bind responses to this version's questions before discovery can run."""
+    choice = Direction.model_validate(payload)
+    direction = choice.direction
+    questions = state["proposal"]["questions"]
+    if state["intake"]["mode"] == "mock":
+        require(not choice.answers, "Write the reporting choices in the direction.")
+        hours, triggers = reporting_choices(direction)
+        require(len(hours) == 1 and hours[0] > 0 and len(triggers) <= 1,
+                "Resolve the clarification with one positive deadline and a single reporting trigger.")
+        if questions:
+            require(len(triggers) == 1, "Resolve the clarification by specifying when the clock starts.")
+        # In the fixture a complete direction answers both questions, including for older checkpoints.
+        answers = [direction] * len(questions)
+    else:
+        answers = choice.answers
+        require(len(answers) == len(questions), "Respond to every clarification before approving.")
+        for question, answer in zip(questions, answers):
+            require(any(c.isalnum() for c in answer)
+                    and answer.casefold() not in ("tbd", "unknown", "unsure", question.casefold()),
+                    "Resolve each policy question or request a revision.")
+        # Only reviewer-authored responses become instructions. Never append model questions.
+        direction = Direction(direction="\n".join([direction, *answers])).direction
+    value = {"direction": direction}
+    if questions:
+        value["clarifications"] = [{"question": q, "answer": a} for q, a in zip(questions, answers)]
+    return value
+
+
 def approved_value(state, payload):
     gate = state["gate"]
     if gate == "G1":
-        direction = Direction.model_validate(payload).direction
-        if state["proposal"]["questions"]:
-            require(direction.casefold().split() != state["intake"]["intent"].casefold().split(),
-                    "Resolve the clarification in the approved direction or request a revision.")
-        return {"direction": direction}
+        return policy_decision(state, payload)
     if gate == "G4":
         final = Final.model_validate(payload)
         require(not check_final(state) or final.acknowledge, "Acknowledge or resolve all policy findings.")

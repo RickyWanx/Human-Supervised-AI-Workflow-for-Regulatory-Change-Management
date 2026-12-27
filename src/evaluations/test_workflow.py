@@ -438,3 +438,51 @@ class WorkflowTests(unittest.TestCase):
         result = self.service.export_case(self.case["case_id"])
         self.assertEqual(result["approvals"]["G3"]["value"]["sources"][TARGET], SAMPLES[0].model_dump())
         self.assertEqual([row["provision"] for row in result["draft"]["changes"]], [TARGET])
+
+    def test_unresolved_reporting_choices_cannot_start_retrieval(self):
+        sources = SyntheticSources()
+        self.service = Workflow(sources=sources)
+        with patch.object(sources, "search_corpus", wraps=sources.search_corpus) as search:
+            self.case = self.service.create_case(intent="Improve reporting.")
+            before = self.case
+            self.assertEqual(len(before["proposal"]["questions"]), 2)
+            for direction in ("Improve reporting!", "24 hours", "0 hours from discovery",
+                              "24 or 48 hours of discovery", "24-48 hours of discovery",
+                              "24 hours from discovery or confirmation"):
+                with self.subTest(direction=direction), self.assertRaises(ValueError):
+                    self.act("approve", {"direction": direction})
+            search.assert_not_called()
+            self.assertEqual(self.service.get_case(before["case_id"]), before)
+            self.act("approve", {"direction": INTENT})
+            search.assert_called_once_with(INTENT, 12)
+        self.approve()
+        self.approve()
+        self.approve()
+        value = self.service.export_case(before["case_id"])["approvals"]["G1"]["value"]
+        self.assertEqual([item["question"] for item in value["clarifications"]], before["proposal"]["questions"])
+        self.assertTrue(all(item["answer"] == INTENT for item in value["clarifications"]))
+
+    def test_conflicting_constraint_requires_selection_and_reopening_retires_it(self):
+        self.case = self.service.create_case(intent=INTENT, constraints="Allow 48 hours from discovery.")
+        self.assertEqual(len(self.case["proposal"]["questions"]), 1)
+        self.assertEqual(len(self.case["proposal"]["options"]), 2)
+        self.act("approve", {"direction": INTENT})
+        self.assertIn("clarifications", self.case["approvals"]["G1"]["value"])
+        self.act("reopen", {"target": "G1"})
+        self.assertFalse(self.case["approvals"])
+        self.assertTrue(self.case["proposal"]["questions"])
+
+    def test_external_questions_need_individual_policy_answers(self):
+        questions = ["Which service is covered?", "When does the rule take effect?"]
+        state = {**self.case, "intake": {"mode": "openai"}, "proposal": {"questions": questions}}
+        for answers in ([], ["Payments"], ["Payments", "TBD"], ["Payments", ""],
+                        ["Payments", questions[1]], ["Payments", "January", "Extra"]):
+            with self.subTest(answers=answers), self.assertRaises(ValueError):
+                review.approved_value(state, {"direction": "Limit fees.", "answers": answers})
+        answers = ["Cover payment services.", "Apply from January 2027."]
+        result = review.approved_value(state, {"direction": "Limit fees.", "answers": answers})
+        self.assertEqual(result["direction"], "Limit fees.\n" + "\n".join(answers))
+        self.assertEqual(result["clarifications"][1], {"question": questions[1], "answer": answers[1]})
+        self.assertNotIn(questions[0], result["direction"])
+        with self.assertRaises(ValueError):
+            review.approved_value(state, {"direction": "x" * 3000, "answers": answers})

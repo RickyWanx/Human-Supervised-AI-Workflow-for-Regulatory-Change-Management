@@ -8,6 +8,7 @@ import streamlit as st
 from pydantic import ValidationError
 
 from src.workflows.graph import Workflow
+from src.workflows.review import ReviewError, policy_decision
 from src.workflows.state import GATES
 from src.workflows.word import approved_documents
 
@@ -69,21 +70,50 @@ def source_text(source):
     st.text(source["text"])
 
 
-def policy(proposal, token):
-    st.write("Choose one or more options, or enter your own direction below.")
-    for question in proposal["questions"]:
-        st.text("Clarification requested — " + question)
+def policy(case, token):
+    proposal = case["proposal"]
+    questions = proposal["questions"]
+    answers = []
+    if questions:
+        st.subheader("Resolve before discovery")
+        if case["intake"]["mode"] == "mock":
+            for question in questions:
+                st.text(question)
+            st.caption("Choose one deadline and one starting event in the direction below.")
+        else:
+            st.caption("Answer each question as an instruction. Your answers will form part of the approved direction.")
+            for i, question in enumerate(questions):
+                st.text(question)
+                answers.append(st.text_input(f"Answer {i + 1}", key=f"{token}-answer-{i}"))
     options = proposal["options"]
+    if options:
+        st.write("Select, combine or rewrite the options. You can also enter your own direction.")
     for i, option in enumerate(options, 1):
         with st.container(border=True):
             st.markdown(f"**Option {i}**")
             st.text(option["direction"])
-            for field in ("rationale", "assumptions", "scope", "outcome", "tradeoff"):
-                st.text(f"{field.capitalize()} · {option[field]}")
+            st.text("Trade-off · " + option["tradeoff"])
+            with st.expander(f"Basis for option {i}"):
+                for field in ("rationale", "assumptions", "scope", "outcome"):
+                    st.text(f"{field.capitalize()} · {option[field]}")
     picks = st.multiselect("Options to combine", range(1, len(options) + 1),
-                           default=[1] if options and not proposal["questions"] else [], format_func=lambda n: f"Option {n}", key=token)
+                           default=[1] if options and not questions else [],
+                           format_func=lambda n: f"Option {n}", key=token)
     text = "\n".join(options[i - 1]["direction"] for i in picks)
-    return {"direction": st.text_area("Direction to approve", text, key=f"{token}-direction-{picks}")}
+    direction = st.text_area("Direction to approve", text, key=f"{token}-direction-{picks}")
+    payload = {"direction": direction, "answers": answers}
+    try:
+        value = policy_decision(case, payload)
+    except ValidationError:
+        st.caption("Complete the direction and any answers within 3,000 characters in total.")
+        return None
+    except ReviewError as exc:
+        st.caption(str(exc))
+        return None
+    if answers:
+        st.markdown("**Full direction for discovery**")
+        st.text(value["direction"])
+    return payload
 
 
 def documents(proposal, token):
@@ -240,7 +270,7 @@ def review_case(service, case, reviewer):
     elif "approve" in case["actions"]:
         proposal = case["proposal"]
         if gate == "G1":
-            payload = policy(proposal, token)
+            payload = policy(case, token)
         elif gate == "G2":
             payload = documents(proposal, token)
         elif gate == "G3":
@@ -248,7 +278,7 @@ def review_case(service, case, reviewer):
         else:
             draft(case, token, submit)
         if gate != "G4" and st.button("Approve " + STAGES[GATES.index(gate)].lower(),
-                                      type="primary", key=token + "-approve"):
+                                      type="primary", key=token + "-approve", disabled=payload is None):
             submit("approve", payload)
     else:
         st.info("Resume this case by ID to continue the interrupted step.")
