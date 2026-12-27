@@ -9,6 +9,7 @@ from pydantic import ValidationError
 
 from src.workflows.graph import Workflow
 from src.workflows.state import GATES
+from src.workflows.word import approved_documents
 
 
 st.set_page_config(page_title="Amendment review", page_icon="📑", layout="centered")
@@ -220,6 +221,17 @@ def review_case(service, case, reviewer):
         st.success("All four decisions are recorded. The source documents remain unchanged.")
         st.download_button("Export approved proposal", json.dumps(service.export_case(case_id), indent=2,
                            ensure_ascii=False), f"proposed-amendment-{case_id}.json", "application/json", type="primary")
+        try:
+            clean, redline = approved_documents(case)
+        except ValueError as exc:
+            st.error(str(exc))
+        else:
+            st.caption("Affected provisions only. Redlining uses visual formatting.")
+            filename = f"proposal-{case_id}-v{case['draft']['version']}"
+            mime = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            left, right = st.columns(2)
+            left.download_button("Clean wording · DOCX", clean, f"{filename}-clean.docx", mime)
+            right.download_button("Visual redline · DOCX", redline, f"{filename}-redline.docx", mime)
         draft(case, token, submit)
     elif "retry" in case["actions"]:
         st.error(case["error"])
