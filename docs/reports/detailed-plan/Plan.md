@@ -4,7 +4,12 @@ Detailed Project Plan
 
 The University of Hong Kong
 
-Project team · Daniel, Frankie, Jasmine and Ricky
+| Full name | Student number |
+| --- | --- |
+|  |  |
+|  |  |
+|  |  |
+|  |  |
 
 Supervisor · Professor Chow
 
