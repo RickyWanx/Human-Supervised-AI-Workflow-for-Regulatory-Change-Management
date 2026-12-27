@@ -13,7 +13,7 @@ from src.workflows.state import GATES
 from src.workflows.word import approved_documents
 
 
-st.set_page_config(page_title="Amendment review", page_icon="📑", layout="centered")
+st.set_page_config(page_title="Amendment review", layout="wide")
 
 STAGES = ["Policy direction", "Document scope", "Amendment plan", "Draft approval"]
 SAMPLE = "Require institutions to report material incidents within 24 hours of discovery."
@@ -66,7 +66,8 @@ def sidebar(service):
 
 
 def source_text(source):
-    st.text(f"{source['title']} · {source['provision']} · p. {source['page']}")
+    st.text(f"{source['title']} · {source['provision']} · Edition {source['edition']} · p. {source['page']}")
+    st.text(source["source"])
     st.text(source["text"])
 
 
@@ -144,74 +145,105 @@ def documents(proposal, token):
 
 
 def plan(proposal, token, case):
-    st.write("Add or remove provisions within approved amendment documents. Return to G2 to change document roles.")
+    st.write("Select provisions to amend. Return to G2 to change a document's role.")
     sources = proposal["sources"]
     docs = case["approvals"]["G2"]["value"]["documents"]
-    amend = {d["document"] for d in docs if d["role"] == "amend"}
-    targets = [k for k, s in sources.items() if s["document"] in amend]
+    roles = {d["document"]: d["role"] for d in docs}
+    targets = [k for k, s in sources.items() if roles[s["document"]] == "amend"]
     suggested = {row["provision"]: row for row in proposal["entries"]}
     chosen = st.multiselect("Provisions to amend", targets, default=list(suggested), key=token)
-    with st.expander("All approved source passages"):
+    st.caption(f"{len(chosen)} of {len(targets)} eligible provisions selected. Approval covers every selection.")
+    with st.expander("Browse approved evidence"):
         for source in sources.values():
+            st.caption("Reference only" if roles[source["document"]] == "reference" else "Eligible for amendment")
             source_text(source)
-    st.caption(f"{len(chosen)} selected out of {len(targets)} eligible provisions. Approval covers every selection.")
     result = []
     for key in chosen:
         row = suggested.get(key, {})
-        with st.expander(f"{key} · page {sources[key]['page']}", expanded=len(chosen) <= 3 or not row):
-            st.markdown("**Original provision**")
-            source_text(sources[key])
-            change = st.text_area("Planned change", row.get("change", ""), key=f"{token}-{key}-change")
-            why = st.text_input("Rationale", row.get("rationale", ""), key=f"{token}-{key}-why")
-            evidence = st.multiselect("Evidence including original", list(sources), default=row.get("evidence", [key]),
-                                      key=f"{token}-{key}-refs")
+        label = f"{key} · page {sources[key]['page']}" + (" · Added by reviewer" if not row else "")
+        with st.expander(label, expanded=len(chosen) <= 3 or not row):
+            left, right = st.columns(2, gap="large")
+            with right:
+                change = st.text_area("Planned change", row.get("change", ""), key=f"{token}-{key}-change")
+                why = st.text_input("Rationale", row.get("rationale", ""), key=f"{token}-{key}-why")
+                evidence = st.multiselect("Evidence including original", list(sources),
+                                          default=row.get("evidence", [key]), key=f"{token}-{key}-refs")
+                if key not in evidence:
+                    st.warning("Include the original provision before approval.")
+            with left:
+                st.markdown("**Original provision**")
+                source_text(sources[key])
+                for ref in evidence:
+                    if ref != key:
+                        role = roles[sources[ref]["document"]]
+                        st.markdown("**Reference only**" if role == "reference" else "**Supporting provision**")
+                        source_text(sources[ref])
             result.append(dict(provision=key, change=change, rationale=why, evidence=evidence))
     return {"entries": result}
 
 
 def draft(case, token, submit):
     current, validation = case["draft"], case["validation"]
-    sources = case["approvals"]["G3"]["value"]["sources"]
+    plan = case["approvals"]["G3"]["value"]
+    sources = plan["sources"]
     final = case["status"] == "approved"
-    st.caption(f"Wording version {current['version']} · Structural checks passed")
+    changes = {change["provision"]: change for change in current["changes"]}
+    findings = validation["findings"]
+    flagged = {item["provision"] for item in findings}
+    st.caption(f"Wording version {current['version']} · {len(changes)} provision(s) · "
+               f"{len(flagged)} flagged · Structural checks passed")
+    if findings or current["issues"]:
+        st.subheader("Validation findings")
+        for finding in findings:
+            st.text(f"{finding['severity'].upper()} · {finding['provision']} · {finding['message']}")
+        for issue in current["issues"]:
+            st.text(issue)
+    else:
+        st.write("No concerns flagged. Check the wording against the policy and original sources.")
+    with st.expander("Guidance versions"):
+        st.text(current["skill"])
+        if "skill" in validation:
+            st.text(validation["skill"])
     edits = {}
-    for row in current["changes"]:
-        key = row["provision"]
-        with st.container(border=True):
-            st.markdown("**Original provision**")
-            source_text(sources[key])
-            st.markdown("**Proposed wording**")
-            st.text(row["wording"])
-            st.code(validation["diffs"][key], language="diff", wrap_lines=True)
-            st.text("Rationale · " + row["rationale"])
-            with st.expander("Citations and guidance versions"):
+    for entry in plan["entries"]:
+        key = entry["provision"]
+        row = changes[key]
+        label = f"{key} · page {sources[key]['page']}" + (" · Review finding" if key in flagged else "")
+        # Keep every edit widget mounted so collapsing a row never discards unsaved wording.
+        with st.expander(label, expanded=len(changes) <= 3 or key in flagged):
+            st.text("Approved change · " + entry["change"])
+            left, right = st.columns(2, gap="large")
+            with left:
+                st.markdown("**Original provision**")
+                source_text(sources[key])
+            with right:
+                st.markdown("**Proposed wording**")
+                st.text(row["wording"])
+                for finding in findings:
+                    if finding["provision"] == key:
+                        st.text(f"{finding['severity'].upper()} · {finding['message']}")
+            with st.expander("Compare changes and citations"):
+                st.code(validation["diffs"][key], language="diff", wrap_lines=True)
+                st.text("Rationale · " + row["rationale"])
                 for ref in row["evidence"]:
                     source_text(sources[ref])
-                st.text(current["skill"])
-                if "skill" in validation:
-                    st.text(validation["skill"])
             if not final:
                 with st.expander("Edit wording"):
                     wording = st.text_area("Replacement wording", row["wording"], key=f"{token}-{key}-edit")
                     if wording != row["wording"]:
                         edits[key] = wording
-    if edits:
-        st.warning("Save these edits for fresh validation before approving, or restore the reviewed wording.")
-        if st.button("Save edits and validate", key=token + "-save"):
-            submit("edit", {"wording": edits})
-    warnings = [f"{f['severity'].upper()} · {f['provision']} · {f['message']}" for f in validation["findings"]]
-    st.subheader("Validation findings")
-    for note in warnings + current["issues"]:
-        st.text(note)
-    if not warnings and not current["issues"]:
-        st.write("No concerns flagged. Check the wording against the policy and original sources.")
     if final:
         return
+    if edits:
+        st.warning("Save and validate the edits before approving, or restore the reviewed wording.")
+        st.text("Unsaved provisions · " + ", ".join(edits))
+        if st.button("Save edits and validate", key=token + "-save"):
+            submit("edit", {"wording": edits})
     ack = False
-    if warnings or current["issues"]:
+    if findings or current["issues"]:
         ack = st.checkbox("I have reviewed and accept these issues for this proposal.", key=token + "-ack")
     if st.button("Approve exact draft", type="primary", key=token + "-approve",
-                 disabled=bool(edits or ((warnings or current["issues"]) and not ack))):
+                 disabled=bool(edits or ((findings or current["issues"]) and not ack))):
         submit("approve", {"acknowledge": ack})
 
 
@@ -240,6 +272,12 @@ def review_case(service, case, reviewer):
     direction = case["approvals"].get("G1", {}).get("value", {}).get("direction")
     st.markdown("**Approved direction**" if direction else "**Policy intent**")
     st.text(direction or case["intake"]["intent"])
+    clarifications = case["approvals"].get("G1", {}).get("value", {}).get("clarifications")
+    if clarifications:
+        with st.expander("Policy clarifications"):
+            for item in clarifications:
+                st.text(item["question"])
+                st.text("Reviewer · " + item["answer"])
     if case["feedback"]:
         st.text("Reviewer feedback · " + case["feedback"])
     if len(case["history"]) >= 2 and case["history"][-2]["event"] == "reopen":
@@ -312,10 +350,14 @@ def main():
     service = backend()
     reviewer = sidebar(service)
     selected = st.session_state.get("selected_case")
-    if selected:
-        review_case(service, service.get_case(selected), reviewer)
-    else:
-        intake(service)
+    case = service.get_case(selected) if selected else None
+    width = 1100 if case and case["gate"] in ("G3", "G4") else 790
+    with st.container(horizontal_alignment="center"):
+        with st.container(width=width):
+            if case:
+                review_case(service, case, reviewer)
+            else:
+                intake(service)
 
 
 try:

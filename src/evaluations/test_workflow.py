@@ -517,3 +517,39 @@ class WorkflowTests(unittest.TestCase):
             text, version = roles.skill(filename)
             self.assertEqual(data[key], text)
             self.assertEqual(self.case[artifact]["skill"], version)
+
+
+class ReviewInterfaceTests(unittest.TestCase):
+    def test_direction_and_unsaved_edit_controls(self):
+        from streamlit.testing.v1 import AppTest
+
+        def button(label):
+            return next(item for item in app.button if item.label == label)
+
+        def area(label):
+            return next(item for item in app.text_area if item.label == label)
+
+        # Run the real script in an isolated workspace. Never open a user's case database.
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "streamlit_app.py"
+            path.write_bytes((Path(__file__).resolve().parents[2] / path.name).read_bytes())
+            (path.parent / "data").mkdir()
+            app = AppTest.from_file(str(path), default_timeout=15).run()
+            area("Policy intent").input("Report material incidents within 24 hours.")
+            button("Start review").click().run()
+            self.assertTrue(button("Approve policy direction").disabled)
+            area("Direction to approve").input(INTENT).run()
+            for label in ("Approve policy direction", "Approve document scope", "Approve amendment plan"):
+                button(label).click().run()
+                self.assertFalse(app.exception)
+            self.assertEqual(len(app.get("download_button")), 0)
+            area("Replacement wording").input("Institutions must report within 36 hours of discovery.").run()
+            app.checkbox[0].check().run()
+            self.assertTrue(button("Approve exact draft").disabled)
+            button("Save edits and validate").click().run()
+            self.assertTrue(button("Approve exact draft").disabled)
+            self.assertTrue(any("deadline" in item.value for item in app.text))
+            app.checkbox[0].check().run()
+            button("Approve exact draft").click().run()
+            self.assertFalse(app.exception)
+            self.assertEqual(len(app.get("download_button")), 3)
