@@ -31,7 +31,7 @@ def skill(filename):
 
 def configured_model(mode, consent):
     if mode == "mock":
-        return "offline-sample-v1"
+        return "offline-sample-v2"
     if not consent:
         raise ValueError("Explicit consent is required before using OpenAI.")
     if not os.getenv("OPENAI_API_KEY") or not os.getenv("OPENAI_MODEL", "").strip():
@@ -132,9 +132,12 @@ def mock(role, data):
         for entry in data["entries"]:
             key = entry["provision"]
             original = data["originals"][key]["text"]
-            deadline = re.search(r"\b\d+\s*hours?\b", entry["change"], re.I)
-            if key in ("INC@1:2.1", "OPS@1:4.1") and deadline:
-                wording = re.sub(r"\d+ hours", deadline.group(), original)
+            hours, triggers = reporting_choices(entry["change"])
+            if key in ("INC@1:2.1", "OPS@1:4.1") and len(hours) == 1 and hours[0] > 0:
+                unit = "hour" if hours[0] == 1 else "hours"
+                wording = re.sub(r"\d+ hours", f"{hours[0]} {unit}", original)
+                if len(triggers) == 1 and key == "INC@1:2.1":
+                    wording = wording.replace("of discovery", "of " + triggers[0])
             else:
                 wording = original + " " + entry["change"]
                 issues.append(f"Check the illustrative addition to {key} against the intended obligation.")
@@ -154,21 +157,34 @@ def mock(role, data):
         return {"changes": changes, "issues": list(dict.fromkeys(issues))}
 
     findings = []
-    deadline = re.search(r"\b(\d+)\s*hours?\b", data["direction"], re.I)
-    planned = {c["provision"] for c in data["draft"]["changes"]}
-    for change in data["draft"]["changes"]:
-        key = change["provision"]
+    hours, triggers = reporting_choices(data["direction"])
+    planned = {c["provision"]: c["wording"] for c in data["draft"]["changes"]}
+    for key, wording in planned.items():
         if key != "INC@1:2.1":
             findings.append(dict(severity="warning", provision=key,
                                  message="Check this related provision against the reporting obligation."))
-        elif deadline and not re.search(rf"\b{deadline[1]}\s*hours?\b", change["wording"], re.I):
-            findings.append(dict(severity="concern", provision=key,
-                                 message="The proposed deadline may differ from the policy direction."))
-        elif ("confirmation" in data["direction"].lower() and "discovery" in change["wording"].lower()):
-            findings.append(dict(severity="concern", provision=key,
-                                 message="Check the reporting trigger. The draft still uses discovery."))
-        elif (deadline and int(deadline[1]) < 48 and "OPS@1:4.1" in data["originals"]
-              and "OPS@1:4.1" not in planned):
-            findings.append(dict(severity="warning", provision=key,
-                                 message="Internal escalation allows 48 hours. Check alignment with earlier reporting."))
+            continue
+        concerns, warnings = [], []
+        actual_hours, actual_triggers = reporting_choices(wording)
+        if actual_hours != hours:
+            concerns.append("Check the deadline against the approved reporting period.")
+        if not triggers or actual_triggers != triggers:
+            concerns.append("Clarify the reporting trigger and compare it with the approved direction.")
+        elif triggers != ["discovery"]:
+            warnings.append("Check the new trigger against the definition and related procedures.")
+        if not re.search(r"\binstitutions\s+(must|shall)\b", wording, re.I):
+            concerns.append("Check whether institutions still have a mandatory duty.")
+        if not re.search(r"\bmaterial incidents?\b", wording, re.I):
+            concerns.append("Check whether the material incident threshold has changed.")
+        escalation = "OPS@1:4.1"
+        if escalation in data["originals"]:
+            related = planned.get(escalation, data["originals"][escalation]["text"])
+            internal_hours, internal_triggers = reporting_choices(related)
+            if internal_triggers != actual_triggers or len(internal_hours) != 1:
+                warnings.append("Check when internal escalation starts relative to external reporting.")
+            elif len(actual_hours) == 1 and internal_hours[0] > actual_hours[0]:
+                warnings.append(f"Internal escalation allows {internal_hours[0]} hours. Check alignment with earlier reporting.")
+        if concerns or warnings:
+            findings.append(dict(severity="concern" if concerns else "warning", provision=key,
+                                 message=" ".join(concerns + warnings)))
     return {"findings": findings}

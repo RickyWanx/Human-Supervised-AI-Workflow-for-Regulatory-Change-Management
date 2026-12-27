@@ -486,3 +486,34 @@ class WorkflowTests(unittest.TestCase):
         self.assertNotIn(questions[0], result["direction"])
         with self.assertRaises(ValueError):
             review.approved_value(state, {"direction": "x" * 3000, "answers": answers})
+
+    def test_new_trigger_survives_drafting_and_drift_is_flagged_after_edit(self):
+        self.act("approve", {"direction": "Report within 24 hours of confirmation."})
+        self.approve()
+        self.approve()
+        self.assertIn("24 hours of confirmation", self.case["draft"]["changes"][0]["wording"])
+        self.assertEqual(self.case["validation"]["findings"][0]["severity"], "warning")
+        self.act("edit", {"wording": {TARGET: "Institutions may report incidents within 24 hours of discovery."}})
+        finding = self.case["validation"]["findings"][0]
+        self.assertEqual(finding["severity"], "concern")
+        for phrase in ("trigger", "mandatory duty", "material incident"):
+            self.assertIn(phrase, finding["message"])
+        with self.assertRaisesRegex(ValueError, "Acknowledge"):
+            self.act("approve", {})
+
+    def test_skills_and_document_roles_are_limited_to_their_stages(self):
+        with patch.object(roles, "mock", wraps=roles.mock) as provider:
+            self.reach("G4")
+        for call in provider.call_args_list:
+            role, data = call.args
+            if role not in ("draft", "validate"):
+                self.assertNotIn("document_roles", data)
+                continue
+            self.assertEqual(data["document_roles"]["OPS@1"], "reference")
+            self.assertEqual(data["document_roles"]["INC@1"], "amend")
+            self.assertNotIn("REC@1", data["document_roles"])
+            artifact, filename, key = (("draft", "drafting.md", "guidance") if role == "draft"
+                                       else ("validation", "validation.md", "validation_guidance"))
+            text, version = roles.skill(filename)
+            self.assertEqual(data[key], text)
+            self.assertEqual(self.case[artifact]["skill"], version)

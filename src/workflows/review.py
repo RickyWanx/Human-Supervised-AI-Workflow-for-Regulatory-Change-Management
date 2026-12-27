@@ -58,8 +58,11 @@ def check_plan(entries, sources, documents):
 def draft_context(state):
     approvals = state["approvals"]
     plan = approvals["G3"]["value"]
+    documents = approvals["G2"]["value"]["documents"]
+    used = {source["document"] for source in plan["sources"].values()}
     return dict(direction=approvals["G1"]["value"]["direction"], entries=plan["entries"],
-                originals=plan["sources"])
+                originals=plan["sources"], document_roles={d["document"]: d["role"] for d in documents
+                                                           if d["document"] in used})
 
 
 def check_draft(state):
