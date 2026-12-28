@@ -2,9 +2,9 @@
 
 The [Detailed Project Plan](reports/detailed-plan/Plan.md) is the current proposal. It covers objectives, scope, evaluation, responsibilities, milestones and provisional learning hours. [PDF](reports/detailed-plan/Detailed-Project-Plan.pdf) · [Word](reports/detailed-plan/Detailed-Project-Plan.docx)
 
-**Submission deadline** · 30 December 2026, 11:59 pm Hong Kong time.
+**Submission deadline** · 30 December 2026.
 
-The project examines how reviewers resolve policy choices, approve evidence-backed changes and retain final control of wording. The planned output is a traceable amendment proposal for selected provisions. A separate impact assessment is outside scope.
+Emerging risks can prompt changes to rules across sectors. The proposed workflow helps regulators translate consultations and standards into new or revised local provisions. Banks and other regulated entities can use the same four review gates to update internal policies when local requirements change. The first study uses banking documents to test regulator-led drafting, with a clean extract, a marked comparison and a record of decisions. Incident reporting is one synthetic example.
 
 ## Delivery sequence
 
