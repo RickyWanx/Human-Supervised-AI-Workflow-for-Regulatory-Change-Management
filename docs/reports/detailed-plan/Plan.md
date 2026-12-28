@@ -11,109 +11,115 @@ The University of Hong Kong
 |  |  |
 |  |  |
 
-Word count · 1,577
+Word count · 1,671
 
 Submission deadline · 30 December 2026
 
 ## Executive Summary
 
-Emerging risks often prompt regulators to reconsider existing rules. This project proposes an AI workflow to help local regulators turn international proposals and standards into draft rules, and to help banks and other regulated entities update their own policies. Reviewers decide the policy direction, select the documents in scope, agree on the changes and approve the wording. Each proposed amendment shows the evidence and reasoning behind it, so people retain responsibility for legal and policy decisions.
+The project will develop an artificial intelligence (AI) workflow to help regulators adapt international standards to local conditions and help banks and other regulated entities update their internal policies. Reviewers approve the policy direction, the documents in scope, the proposed changes and the final wording. Each amendment links back to its sources and the decisions behind it. The study will examine how well this process preserves policy intent and how much effort it requires.
 
 ## 1. Project Overview
 
 ### 1.1 Background and Problem Statement
 
-A cyberattack can expose weaknesses in essential services. Wider use of AI can raise questions about accountability. As international bodies respond with consultations and standards, local regulators must decide how to adapt existing rules. Banks and other regulated entities face a similar challenge when updating their policies.
+Emerging risks can prompt rapid changes in regulation. A cyberattack may expose weaknesses in essential services, while wider use of AI can raise concerns about accountability. Local regulators must assess whether international proposals or standards warrant changes to existing rules.
 
-Consider proportionality. Should every bank test its recovery arrangements more often, or only those providing critical services? Supervisory experience and discussions with industry may reveal costs and risks absent from the consultation paper. A team can give an AI model that context and still disagree on how to weigh it. Someone with authority must choose an approach and take responsibility for it.
+Proportionality requires local judgement. A regulator may weigh the benefits of more frequent recovery testing against the burden on banks that provide few critical services. Industry feedback and supervisory experience inform this choice. Even when an AI model has access to the same evidence, the regulator remains responsible for deciding which banks the requirement should cover.
 
-Anthropic’s Policy Redrafter proposes edits for human review and leaves approval to the organisation [1]. Our project asks what happens when reviewers must also approve the policy direction, the documents and the planned amendments before drafting begins. Can they spot where the wording departs from their decisions, and at what cost in review time?
+A key design choice is when to involve the reviewer. Anthropic’s Policy Redrafter proposes edits to internal policies for the policy owner to review [1]. Our workflow requires approval of the policy direction, document scope and amendment plan before drafting. Reviewers can then check the wording against those recorded decisions.
 
 ### 1.2 Project Objectives
 
-**Clarify policy intent.** Identify choices that the source text leaves open and help reviewers explain how local circumstances affect their decision.
+**Clarify policy intent.** Identify choices that the source text leaves open and help reviewers explain how local circumstances inform their decisions.
 
-**Support regulatory drafting.** Help reviewers find the relevant provisions and prepare amendments that reflect the approved decision, with evidence for each change.
+**Support regulatory drafting.** Locate the relevant provisions and propose amendments that reflect the approved policy, with evidence for each change.
 
-**Evaluate human supervision.** Examine which errors reviewers catch, miss or introduce at each stage and how much time their review takes.
+**Evaluate human supervision.** Examine which errors reviewers catch, miss or introduce at each stage and measure the time they spend on review.
 
 ### 1.3 Project Scope
 
-The first study will follow a regulator from a written consultation brief to a proposed amendment. Suppose a Hong Kong regulator decides that only banks providing critical services should test recovery more often. The reviewer confirms that decision, selects the relevant provisions of the Supervisory Policy Manual and agrees which testing requirements should change. The reviewer then checks the draft for any wording that would unintentionally extend the duty to other banks.
+The initial study focuses on amendments to existing banking rules and guidance. In a hypothetical case, a Hong Kong regulator considers an international proposal for more frequent recovery tests. The reviewer limits the duty to banks providing designated critical services, selects the relevant provisions of the Supervisory Policy Manual and approves the planned amendments. A draft that requires “all banks” to comply would exceed the approved scope.
 
-Banking provides the first test case. Research and comparison support the draft. Reviewers receive clean and marked copies of the selected provisions and a record of the decisions behind them. Formal adoption remains with the responsible authority.
+Research and comparison inform the proposed amendment. Reviewers receive a clean draft, a copy showing changes to the original text and a decision record. Only the responsible authority can adopt the amendment.
 
 ## 2. Proposed Approach
 
 ### 2.1 Proposed Methodology
 
-We will give the reviewer a short brief and the relevant local provisions. In the recovery testing example, the brief might include industry feedback on costs and evidence of service disruptions. We will distinguish the evidence available to the reviewer from the decision the reviewer makes about which banks to include.
+Each case will start with a written brief and a collection of local documents. The brief will summarise a consultation paper or standard and state the local policy objective. It will distinguish proposals from requirements already in force. In the recovery testing example, evidence of service disruptions and industry estimates of testing costs could support different choices about which banks to include.
 
-If the brief mentions a transition period but gives no start date, the workflow should ask when the new schedule begins before proposing a deadline. If a later standard changes the timetable, the reviewer can revisit the decision and check the affected wording again.
+The workflow should seek clarification when a missing detail could change who must act, what they must do or when a duty takes effect. For example, a transition period without a start date leaves the first test deadline uncertain. The reviewer should resolve that issue before approving the policy direction. If the choice changes during drafting, the reviewer can reopen the decision.
 
-Rahmani et al. [2] describe how clarification tasks vary across datasets. To make our comparison easier to interpret, we will use two versions of the same brief. One will specify the start date and the other will leave it open. We can then check for both missed questions and unnecessary interruptions.
+Rahmani et al. [2] identify inconsistent tasks and evaluation methods as obstacles to comparing clarification studies. We will test two versions of the same brief, varying only whether the start date is given. Both require human approval. Only the incomplete brief should prompt a question about timing.
 
 ### 2.2 Proposed System Architecture
 
-Five AI roles help interpret the brief, find documents, plan changes, draft text and check it. The reviewer sees the evidence alongside each proposal and can accept, revise or return it. The workflow records these decisions and pauses at each of the four gates below. If the wording changes, it must be checked and approved again.
+The system will use retrieval-augmented generation to draft amendments from selected source passages. Five AI roles interpret the brief, find documents, plan amendments, draft text and check the result. The application pauses at the four review gates in Figure 1. Reviewers use a web interface to inspect evidence, correct a proposal, request a revision or approve the next step.
 
-![Four review gates](workflow.png)
+![Four review gates for direction, document scope, the amendment plan and final wording](workflow.png)
 
-*Figure 1. The four review gates. Revisiting an earlier decision reopens the approvals that depend on it.*
+*Figure 1. Four review gates. Reopening a decision invalidates the approvals that depend on it.*
 
-The system first searches for relevant documents, then looks for passages in the editions the reviewer selects. A consultation paper can inform the draft, but only documents approved for amendment can be edited. The system needs the complete original provision before it can show a comparison. The current offline example uses synthetic incident-reporting rules to demonstrate these steps. The next task is to verify provisions in public documents.
+After the reviewer confirms the policy direction, the system searches for candidate documents. The reviewer identifies which editions may be amended, which provide context and which to exclude. Before drafting, the system must retrieve the full original text of each selected provision. Once the draft is ready, the application checks that each edit targets an approved provision and cites only permitted sources. The reviewer judges whether those sources support the wording.
+
+The system records each decision against a specific version. Editing the wording triggers fresh checks. Returning to an earlier gate requires renewed approval of the affected decisions before export.
 
 ### 2.3 Evaluation Plan
 
-We plan to try the assessment on one case, then use three to five further cases if suitable material is available. For a historical example, we will give the workflow the consultation brief and the local rules available at the time. We will set aside the later published revision for comparison. A different choice of words can still meet the same policy objective.
+We plan to pilot the assessment on one case and then evaluate three to five additional cases. For historical cases, we will use only the brief and documents available before the change. We will withhold the published revision until we compare the affected provisions and wording. Different phrasing can express the same obligation. We will report synthetic and historical results separately.
 
-Two team members will check the expected sources, affected provisions and open questions. Where several policy choices are reasonable, we will assess the draft against the reviewer’s approved choice. Following Gao et al. [3], we will check whether citations support each claim and whether all claims requiring evidence have support.
+Before each run, one team member will list the expected sources, affected provisions, material ambiguities and policy constraints. A second will check the list and record reasonable alternatives. Where the brief permits discretion, the reviewer’s approved choice will guide the assessment. Following Gao et al. [3], we will check both the accuracy and completeness of citations.
 
 *Table 1. Proposed measures for each case*
 
 | Question | What we will check |
 | --- | --- |
-| Right location? | Compare the documents, editions and provisions found with the expected list. Count missing items and irrelevant results. |
-| Right time? | Did the workflow ask before a decision affected the draft? Count missed questions and unnecessary interruptions. |
-| Defensible wording? | Check who must act, what they must do, when and under which exceptions. Flag unsupported obligations and missing or misleading citations. |
-| Review effort? | Record time spent, corrections and returns to earlier decisions. Ask a second reader to complete the review and note where help was needed. |
+| Right location? | For documents and provisions, report the share of selections that are relevant and the share of expected items found. List omissions and unnecessary selections. |
+| Right time? | Check whether the system asks before a missing detail affects the draft. Count missed or unnecessary questions and trace each answer to the wording. |
+| Defensible wording? | Check duties, deadlines, exceptions and defined terms against the brief and approved choices. Flag unsupported edits and missing or misleading citations. Check terminology against the original. |
+| Review effort? | Record active review time, corrections and returns to earlier gates. Note where a second reader needs help to complete the review. |
 
-We will also try changing an earlier decision after the reviewer approves a draft. Export should remain blocked until the reviewer renews the affected approvals. Each exported amendment must have a verified original, an approved target and approval of the latest wording.
+At each gate we will compare the initial proposal with the reviewed version and count errors removed, retained or introduced. We will distinguish new information from judgements based on existing evidence. A draft meets the target if it satisfies every material constraint and introduces no unsupported change.
 
-At each gate we will compare the initial proposal with the reviewer’s decision. We will record new information separately from judgements made on existing evidence, count errors caught, missed or introduced, and measure review time. To explore whether extra context alone explains an improvement, we will aim to replay one case with the same model, sources and reviewer clarifications supplied upfront, then compare the drafts before final review. One comparison cannot establish superiority. We will report synthetic cases separately because a model may already know published revisions.
+To explore whether the timing of review matters, we plan to repeat one case with all policy clarifications supplied at the outset and no interim review. With the model, source documents and drafting guidance held constant, we will assess both drafts against the wording criteria in Table 1 before final review. A single comparison cannot establish a general advantage.
+
+We will test the approval controls separately. Reopening a decision before final approval must block export until reviewers renew the affected approvals. A wording edit must trigger fresh checks. After final approval, the case must remain read-only.
 
 ## 3. Implementation Plan
 
 ### 3.1 Implementation Schedule and Milestones
 
-We will start with a shared example and move to public sources once we can verify the original wording. Later dates may change as the team learns how much preparation each case needs.
+The team will demonstrate all four stages and submit the project plan by 30 December. Evaluation on public documents will depend on verifying the source editions and complete original provisions. Dates after December are provisional.
 
 *Table 2. Proposed milestones and learning hours for four students*
 
 | Milestone | Main activities | Deliverable and lead | Hours each | Group hours |
 | --- | --- | --- | --- | --- |
-| M1<br>December 2026 | Test a synthetic case and check integration on 27 December. | Plan and demonstration by 30 December<br>Ricky and team | 12 | 48 |
-| M2<br>January 2027 | Verify editions and match extracts to original provisions. | Checked source examples<br>Daniel and Ricky | 12 | 48 |
-| M3<br>February 2027 | Test clarification questions and agree how to assess drafts. | Progress report and walkthrough<br>Jasmine and Frankie | 12 | 48 |
-| M4<br>Mar–Apr 2027 | Run new cases, review errors and measure effort. | Findings and presentation<br>All members | 28 | 112 |
-| M5<br>May–Jun 2027 | Address feedback, repeat checks and document limitations. | Final report and handover<br>All members | 12 | 48 |
+| M1<br>December 2026 | Run a synthetic case on 27 December to test integration. | Plan and demonstration<br>Ricky and team | 12 | 48 |
+| M2<br>January 2027 | Verify document editions and match extracts to full provisions. | Verified source examples<br>Daniel and Ricky | 12 | 48 |
+| M3<br>February 2027 | Pilot clarification questions, review tasks and scoring criteria. | Progress report and walkthrough<br>Jasmine and Frankie | 12 | 48 |
+| M4<br>Mar–Apr 2027 | Evaluate new cases, analyse errors and measure review effort. | Presentation and findings<br>All members | 28 | 112 |
+| M5<br>May–Jun 2027 | Address feedback, repeat affected checks and document limitations. | Final report and handover<br>All members | 12 | 48 |
 | Total |  |  | 76 | 304 |
 
 ### 3.2 Estimated Learning Hours
 
-We estimate 76 hours per student, or 304 hours across the team. This includes study, development, testing and reflection. We will revisit these estimates as we record the time spent on each activity.
+The plan allocates 76 hours to each student, for a total of 304 hours. These estimates cover study, development, testing and reflection. We will compare them with recorded hours at each milestone and adjust the remaining work as needed.
 
 ### 3.3 Team Responsibilities
 
-Daniel leads document search and tests how well it finds relevant passages. Frankie designs the review interface and explores ways to connect it to other services. Jasmine develops drafting guidance. Ricky coordinates the workflow and brings the components together. The team plans to meet the supervisor roughly every two weeks, with one week’s notice.
+Daniel leads document retrieval and checks the editions and passages returned. Frankie designs the review interface and evaluates connections to AI services. Jasmine develops drafting guidance and checks regulatory terminology. Ricky coordinates the review stages and integrates the components.
+
+The team will use a shared case to check that the components work together. We plan to discuss outstanding issues with the supervisor approximately every two weeks, with one week’s notice.
 
 ## 4. Project Feasibility
 
-The team can already run a synthetic example offline, pause for all four decisions and export the approved extracts. This gives us a way to test the review process while we work on the harder task of matching public documents to the correct edition and provision.
+The offline prototype demonstrates all four gates and exports approved amendments using a scripted incident-reporting example. The team can test approval controls while developing a way to retrieve complete provisions from public documents. Assessing AI drafting quality requires separate tests with a language model.
 
 ### 4.1 Risks and Limitations
 
-The main risk is that a draft may read well while relying on an outdated source or changing the meaning of a requirement. We will start with cases that a second reader can check from beginning to end. Testing with public and synthetic texts also limits what we can conclude about confidential bank policies.
+A fluent draft can conceal a change in legal meaning or reliance on an outdated source. Reviewers may also overlook errors after repeated checks. The small number of cases and the model’s possible familiarity with published revisions limit the conclusions we can draw about performance on new material.
 
 ### 4.2 Mitigation Measures
 
@@ -121,20 +127,19 @@ The main risk is that a draft may read well while relying on an outdated source 
 
 | Risk | Planned response |
 | --- | --- |
-| Wrong edition | Check dates, status and wording against the original. Withhold any amendment whose source cannot be verified. |
-| Misleading sources | Treat retrieved text as evidence. Ask the reviewer to resolve conflicts and confirm which source governs. |
-| Changes in meaning | Compare each draft with the original and highlight changes to duties, deadlines and exceptions. |
+| Wrong edition | Verify the source, date and complete provision against the original. Withhold the amendment if verification fails. |
+| Conflicting sources | Identify which text governs. Keep consultation proposals separate from rules in force and record the reviewer’s reasoning. |
+| Changes in meaning | Compare the draft with the original and approved plan. Check duties, exceptions, deadlines and terms such as “must” and “may”. |
 | Review fatigue | Group related provisions and ask a second reader to examine disputed decisions. |
-| Limited time or access | Continue testing offline with clearly labelled examples. Limit findings about public rules to verified cases. |
+| Limited time or access | Use public or synthetic material only. If source verification is delayed, continue testing the controls on labelled synthetic cases. |
 
 ## 5. Conclusion
 
-A reviewer should be able to trace a decision about which banks are covered to the exact words that give it effect. The study will show where the four reviews help preserve that decision, where errors remain and how much work each review requires.
+The practical test is whether a reviewer can trace a policy decision to the exact words that give it effect. Reporting the errors caught, those that remain and the time spent at each gate will help identify where human review adds value and where the workflow needs revision.
 
 ## References
 
-[1] Anthropic. Claude for Legal. Policy Redrafter, workflow and policy owner review.
-https://github.com/anthropics/claude-for-legal/blob/main/regulatory-legal/skills/policy-redraft/SKILL.md
+[1] Anthropic (2026). Claude for Legal. [Policy Redrafter workflow](https://github.com/anthropics/claude-for-legal/blob/210fd7a6cffaa86a2f8c0fee12a7d155c37ef23c/regulatory-legal/skills/policy-redraft/SKILL.md). Version of 12 May 2026.
 
 [2] Rahmani, H. A., Wang, X., Feng, Y., Zhang, Q., Yilmaz, E. and Lipani, A. (2023). A survey on asking clarification questions datasets in conversational systems. Proceedings of the 61st Annual Meeting of the Association for Computational Linguistics, Vol. 1, pp. 2698–2716.
 https://doi.org/10.18653/v1/2023.acl-long.152
