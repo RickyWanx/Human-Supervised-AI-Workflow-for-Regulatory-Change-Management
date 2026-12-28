@@ -4,7 +4,9 @@ The [Detailed Project Plan](reports/detailed-plan/Plan.md) is the current propos
 
 **Submission deadline** · 30 December 2026.
 
-Emerging risks can prompt changes to rules across sectors. The proposed workflow helps regulators translate consultations and standards into new or revised local provisions. Banks and other regulated entities can use the same four review gates to update internal policies when local requirements change. The first study uses banking documents to test regulator-led drafting, with a clean extract, a marked comparison and a record of decisions. Incident reporting is one synthetic example.
+Emerging risks can prompt changes to rules across sectors. The proposed workflow helps regulators translate consultations and standards into new or revised local provisions. Banks and other regulated entities can use the same four review gates to update internal policies when local requirements change. The project aims to clarify policy intent, support regulatory drafting and evaluate human supervision. Reviewers approve the direction, document scope and proposed changes before drafting, then approve the exact wording. The study will distinguish new information from judgements made on evidence already available to the model.
+
+The first study uses banking documents to test regulator-led drafting, with a clean extract, a marked comparison and a record of decisions. Incident reporting is one synthetic example.
 
 ## Delivery sequence
 

@@ -11,7 +11,7 @@ The University of Hong Kong
 |  |  |
 |  |  |
 
-Word count · 1,550
+Word count · 1,577
 
 Submission deadline · 30 December 2026
 
@@ -23,35 +23,31 @@ Emerging risks often prompt regulators to reconsider existing rules. This projec
 
 ### 1.1 Background and Problem Statement
 
-A cyberattack can expose weaknesses in how essential services recover. Wider use of AI can raise questions about who is accountable for automated decisions. As risks emerge, authorities may open consultations or revise standards. Local teams then have to work out what should change in their own rules, often while the proposals themselves are still evolving.
+A cyberattack can expose weaknesses in essential services. Wider use of AI can raise questions about accountability. As international bodies respond with consultations and standards, local regulators must decide how to adapt existing rules. Banks and other regulated entities face a similar challenge when updating their policies.
 
-A consultation invites comment. Even a final international standard may leave local authorities to decide which organisations it covers and when it takes effect. Staff must compare successive versions with existing rules and guidance. If the reasons for a local decision stay in meeting notes, a drafter may inadvertently extend a duty to organisations the regulator meant to exclude.
+Consider proportionality. Should every bank test its recovery arrangements more often, or only those providing critical services? Supervisory experience and discussions with industry may reveal costs and risks absent from the consultation paper. A team can give an AI model that context and still disagree on how to weigh it. Someone with authority must choose an approach and take responsibility for it.
 
-AI tools already support parts of this work. Anthropic’s Claude for Legal describes tools that compare regulatory changes with internal policies, track gaps and propose revised wording [1]. For a local regulator, a key question remains. How can reviewers check that a choice made during consultation survives every edit to the draft?
+Anthropic’s Policy Redrafter proposes edits for human review and leaves approval to the organisation [1]. Our project asks what happens when reviewers must also approve the policy direction, the documents and the planned amendments before drafting begins. Can they spot where the wording departs from their decisions, and at what cost in review time?
 
 ### 1.2 Project Objectives
 
-We aim to reduce repeated searches and drafting work while keeping each amendment faithful to the local policy decision. We will examine which errors reviewers catch or introduce, whether they can trace each edit to its source and how much review time the process takes.
+**Clarify policy intent.** Identify choices that the source text leaves open and help reviewers explain how local circumstances affect their decision.
+
+**Support regulatory drafting.** Help reviewers find the relevant provisions and prepare amendments that reflect the approved decision, with evidence for each change.
+
+**Evaluate human supervision.** Examine which errors reviewers catch, miss or introduce at each stage and how much time their review takes.
 
 ### 1.3 Project Scope
 
-Suppose an international consultation proposes more frequent tests of how quickly essential services can recover. A Hong Kong regulator is considering a change to the Supervisory Policy Manual (SPM). The reviewer would work through four questions.
+The first study will follow a regulator from a written consultation brief to a proposed amendment. Suppose a Hong Kong regulator decides that only banks providing critical services should test recovery more often. The reviewer confirms that decision, selects the relevant provisions of the Supervisory Policy Manual and agrees which testing requirements should change. The reviewer then checks the draft for any wording that would unintentionally extend the duty to other banks.
 
-1. Who should the change cover? Confirm which banks and services are in scope.
-
-2. Which texts matter? Identify the SPM provisions to edit and the sources to consult.
-
-3. What needs to change? Agree on the testing schedule and any exceptions.
-
-4. Does the draft match? Compare the original and revised wording side by side.
-
-The first study will use banking documents to test this process. Research and comparison will support the draft. Reviewers will receive clean and marked copies of the proposed amendment and a record of their decisions.
+Banking provides the first test case. Research and comparison support the draft. Reviewers receive clean and marked copies of the selected provisions and a record of the decisions behind them. Formal adoption remains with the responsible authority.
 
 ## 2. Proposed Approach
 
 ### 2.1 Proposed Methodology
 
-We will start with a short brief drawn from the consultation and the relevant local text. In the recovery testing example, the reviewer might decide that only banks providing a particular service should test more frequently. The team will check whether the draft preserves that limit and leaves unrelated requirements unchanged.
+We will give the reviewer a short brief and the relevant local provisions. In the recovery testing example, the brief might include industry feedback on costs and evidence of service disruptions. We will distinguish the evidence available to the reviewer from the decision the reviewer makes about which banks to include.
 
 If the brief mentions a transition period but gives no start date, the workflow should ask when the new schedule begins before proposing a deadline. If a later standard changes the timetable, the reviewer can revisit the decision and check the affected wording again.
 
@@ -71,7 +67,7 @@ The system first searches for relevant documents, then looks for passages in the
 
 We plan to try the assessment on one case, then use three to five further cases if suitable material is available. For a historical example, we will give the workflow the consultation brief and the local rules available at the time. We will set aside the later published revision for comparison. A different choice of words can still meet the same policy objective.
 
-One team member will identify the expected sources, affected provisions and open questions. A second will check the list and note disagreements. Following Gao et al. [3], we will check both whether a citation supports the claim and whether all claims needing evidence have support. We will compare the draft before and after review.
+Two team members will check the expected sources, affected provisions and open questions. Where several policy choices are reasonable, we will assess the draft against the reviewer’s approved choice. Following Gao et al. [3], we will check whether citations support each claim and whether all claims requiring evidence have support.
 
 *Table 1. Proposed measures for each case*
 
@@ -84,7 +80,7 @@ One team member will identify the expected sources, affected provisions and open
 
 We will also try changing an earlier decision after the reviewer approves a draft. Export should remain blocked until the reviewer renews the affected approvals. Each exported amendment must have a verified original, an approved target and approval of the latest wording.
 
-We will report errors that reviewers caught, missed or introduced. Public revisions may already be familiar to the model, so agreement alone cannot establish that it reasoned from the supplied evidence. We will report synthetic cases separately. A small study can identify recurring problems but cannot establish how much time every team would save.
+At each gate we will compare the initial proposal with the reviewer’s decision. We will record new information separately from judgements made on existing evidence, count errors caught, missed or introduced, and measure review time. To explore whether extra context alone explains an improvement, we will aim to replay one case with the same model, sources and reviewer clarifications supplied upfront, then compare the drafts before final review. One comparison cannot establish superiority. We will report synthetic cases separately because a model may already know published revisions.
 
 ## 3. Implementation Plan
 
@@ -133,12 +129,12 @@ The main risk is that a draft may read well while relying on an outdated source 
 
 ## 5. Conclusion
 
-The test is whether a reader can follow a local decision all the way to the words it changes. In the recovery testing example, the reader should be able to tell which banks are covered, when the new schedule starts and why the reviewer chose that wording.
+A reviewer should be able to trace a decision about which banks are covered to the exact words that give it effect. The study will show where the four reviews help preserve that decision, where errors remain and how much work each review requires.
 
 ## References
 
-[1] Anthropic. Claude for Legal. Regulatory workflows, Policy Diff, Gap Tracker and Policy Redrafter.
-https://github.com/anthropics/claude-for-legal
+[1] Anthropic. Claude for Legal. Policy Redrafter, workflow and policy owner review.
+https://github.com/anthropics/claude-for-legal/blob/main/regulatory-legal/skills/policy-redraft/SKILL.md
 
 [2] Rahmani, H. A., Wang, X., Feng, Y., Zhang, Q., Yilmaz, E. and Lipani, A. (2023). A survey on asking clarification questions datasets in conversational systems. Proceedings of the 61st Annual Meeting of the Association for Computational Linguistics, Vol. 1, pp. 2698–2716.
 https://doi.org/10.18653/v1/2023.acl-long.152
