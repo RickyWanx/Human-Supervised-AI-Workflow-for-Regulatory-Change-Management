@@ -11,111 +11,127 @@ The University of Hong Kong
 |  |  |
 |  |  |
 
-Word count · 1,479
+Word count · 1,769
 
 Submission deadline · 30 December 2026
 
 ## Executive Summary
 
-The proposed application will help regulators translate international standards into local rules and help regulated entities update internal policies. Artificial intelligence (AI) agents will locate relevant provisions and draft amendments. At four defined AI-assisted gates, reviewers will approve the policy direction, document scope, amendment plan and final wording. The pilot will assess whether the application finds the right provisions and preserves the intended obligations.
+The proposed application will help regulators translate international standards into local rules and help regulated entities update internal policies. Artificial intelligence (AI) agents will locate affected provisions and draft amendments. At four defined AI-assisted gates, reviewers will approve the policy direction, document scope, amendment plan and final wording. Each proposed edit will link back to the relevant source and the reviewer’s decision.
 
 ## 1. Project Overview
 
 ### 1.1 Background and Problem Statement
 
-Emerging risks can prompt new rules or amendments to existing ones. Cyberattacks can disrupt essential services, while wider use of AI raises questions of accountability. International standards evolve through conferences, negotiations and public consultations. Each revision can require regulators to reassess several local rules and reconcile overlapping obligations. Regulated entities face a similar burden when local requirements change.
+Emerging risks can prompt new rules or amendments to existing ones. A rise in cyberattacks, for example, may lead international bodies to strengthen standards for operational resilience. Local regulators must then decide how to give effect to those standards in their jurisdictions. Banks and other regulated entities must, in turn, adapt their internal policies and procedures to the revised local rules.
 
-Large language models can ease this burden by comparing documents and drafting amendments. Anthropic’s Policy Redrafter, for example, proposes edits for a policy owner to review [1]. In regulatory drafting, a key decision often precedes the search itself. If an agent assumes a rule covers only large institutions, provisions governing smaller ones may never reach the reviewer.
+Before a team can draft an amendment, it must identify which provisions the change affects. Large language models (LLMs) can ease the drafting burden once those provisions are known. Anthropic’s Policy Redrafter, for example, proposes edits for a policy owner to review [1]. However, it starts with an identified gap, a rule and a policy already selected for revision. Its instructions do not require a reviewer to confirm the local policy direction before that selection. If the initial interpretation excludes a relevant document, even a careful review of the draft may fail to reveal the omission.
 
-Deciding what is proportionate requires local judgement. Even with the same evidence, regulators may weigh industry feedback, supervisory experience and compliance costs differently. Our workflow therefore requires a reviewer to approve the policy direction before the agent selects documents.
+Regulatory drafting requires local judgement because the same standard can be implemented in several ways. In deciding who should comply and how soon, regulators may weigh industry feedback, supervisory experience and compliance costs differently. The same evidence can therefore support several defensible approaches. The regulator’s choice among them determines which provisions need to change and what the new wording must achieve.
 
 ### 1.2 Project Objectives
 
-This project proposes a human-supervised drafting application for regulators and regulated entities. Given a consultation paper or a new standard, it will identify the local provisions that may need revision and suggest wording that reflects the policy team’s decisions.
+This project proposes a human-supervised drafting application for regulators and regulated entities. Its central feature is that a reviewer must confirm the policy intent before the application searches for relevant provisions. That decision will guide both the selection of documents and the amendments the agent proposes.
 
-Three objectives guide the design. The application should reduce repetitive research and drafting, preserve human judgement over who must comply and on what terms, and allow reviewers to trace each proposed amendment to its source and the reasoning behind it.
+The project has three objectives. First, the application should preserve local judgement by referring unresolved policy choices to the reviewer. Second, it should reduce repetitive work by locating relevant provisions and proposing new or revised wording. Third, it should allow reviewers to trace each amendment to its source and rationale.
 
 ### 1.3 Project Scope
 
-Users will upload a consultation paper or standard through a web interface. The application will ask them to clarify policy choices that affect the draft. Reviewers will confirm the documents in scope, approve the amendment plan and check the wording. They can then export a clean draft of the affected provisions, a marked comparison and a record of decisions.
+The proposed web application will guide a policy team from an initial proposal to a set of draft amendments. To start a case, the reviewer will upload a consultation paper or standard together with any local policy instructions. The application will summarise the proposed change and flag any choices left open.
 
-The pilot will focus on existing Hong Kong banking rules and guidance, including the Hong Kong Monetary Authority’s Supervisory Policy Manual. New regulatory frameworks and banks’ internal policies fall outside the pilot.
+Once the reviewer confirms the policy direction, the application will search the existing rules or internal policies. From the results, the reviewer will select the documents to amend. The application will then recommend changes to individual provisions and, with the reviewer’s approval, draft the new wording. After checking it against the original, the reviewer can approve the draft and export a clean copy, a marked comparison and a decision record.
 
-For example, an international body might recommend more frequent recovery tests. If the regulator limits the requirement to banks providing designated critical services, the application should flag a draft that extends it to all banks.
+The Basel Framework illustrates why the policy decision comes first. It caps a global systemically important bank’s exposure to another such bank at 15% of its Tier 1 capital. For exposures between domestic systemically important banks, however, it encourages jurisdictions to consider tighter limits [2]. The application would therefore ask whether to tighten the domestic limit and by how much. The answer would determine which domestic provisions to include in the amendment plan.
+
+We will test this approach on existing provisions of the Supervisory Policy Manual (SPM) issued by the Hong Kong Monetary Authority (HKMA). Focusing the pilot on one set of supervisory documents allows us to compare the workflow’s output with amendments made in practice.
 
 ## 2. Proposed Approach
 
 ### 2.1 Proposed Methodology
 
-The pilot will use public or synthetic material. The reviewer will distinguish consultation proposals, final standards and local requirements already in force. Each case will record the applicable editions and any local policy brief.
+We will combine a language model with an agent framework. The model will interpret source material and propose text, while the framework will determine when the agent must seek guidance or wait for approval.
 
-**Human–AI interaction.** The human-in-the-loop design requires approval at every gate. Reviewers will see each proposal alongside its sources and assumptions. In line with the guidelines of Amershi et al. [2], they can dismiss or correct suggestions directly in the review screen.
+**Human–AI interaction.** In a human-in-the-loop design, reviewers need enough information to judge whether a proposal reflects their intent. Drawing on Amershi et al. [3], we will present each proposal alongside its sources and assumptions so that reviewers can correct or reject it before the agent proceeds.
 
-**Clarification seeking.** The agent should pause if missing or conflicting information could change who must act, what they must do or when. Rahmani et al. [3] highlight the difficulty of comparing clarification methods across tasks. We will use two versions of the same brief requiring a recovery test within six months. Only the version missing the start date should prompt a question about timing.
+**Clarification seeking.** An assumption made early in a case can affect every subsequent edit. If the brief leaves it unclear who must act, what they must do or when, the agent will ask a focused question [4]. The reviewer’s answer will become part of the instructions for the rest of the case.
 
-**Evaluation.** The case history will retain each initial proposal and the reviewer’s decision. We will check both against the same evidence to identify errors corrected, missed or introduced during review.
+**Evaluation.** A published amendment shows which provisions the regulator changed and how it expressed the new requirement. We will use it as a benchmark to assess how closely the completed workflow reproduces both aspects of the change.
 
 ### 2.2 Proposed System Architecture
 
-The application will use retrieval-augmented generation (RAG) to draft amendments from selected sources. Before drafting, the system will match each search result to the full provision in a verified edition. The drafting agent will use the approved plan and the original wording.
+The workflow coordinates five agent roles covering interpretation, retrieval, planning, drafting and validation. At Gate 1, the reviewer confirms the agent’s interpretation of the policy brief.
 
-![Four review gates showing the AI proposal, an example of a clarification and the human decision at each gate. The arrow shows a return from Gate 3 to Gate 1.](workflow.png)
+The approved interpretation guides the search for local rules. As part of retrieval-augmented generation (RAG), a search tool ranks passages and the agent explains their relevance. At Gate 2, the reviewer selects the documents and editions to amend or cite.
 
-*Figure 1. Four AI-assisted review gates. The arrow shows one possible return to an earlier decision.*
+![Four human approvals, from policy direction and document scope to the amendment plan and final wording. Unresolved choices about coverage, editions, exemptions or terms prompt clarification. A return arrow leads from Gate 3 to Gate 1.](workflow.png)
 
-As Figure 1 shows, the reviewer sets the policy direction at Gate 1. The application then searches local documents. At Gate 2, the reviewer selects which editions to amend, use as references or exclude. At Gate 3, the reviewer approves changes to specific provisions. At Gate 4, the reviewer checks the exact wording, defined terms and evidence before approval.
+*Figure 1. Four review gates with an example of a return from Gate 3 to Gate 1.*
 
-Before final approval, a reviewer can reopen an earlier decision. For example, if the reviewer reconsiders which banks to cover at Gate 3, they can return to Gate 1. The application cancels dependent approvals. Once the new direction is confirmed, the search and review resume. Wording edits trigger fresh checks. Only the latest approved draft can be exported.
+At Gate 3, the reviewer approves what to change and why. The agent drafts and checks each edit against the approved plan and the original clause. At Gate 4, the reviewer checks the amendments together, including cross-references, and approves the exact wording.
+
+Reusable instructions, called skills, guide drafting and validation. Case memory links each edit to the decisions behind it. If a reviewer reopens a decision, the application withdraws the approvals that depend on it.
 
 ### 2.3 Evaluation Plan
 
-For the first historical case, we will select an amendment with a documented policy objective and a verified earlier edition. We will withhold the published revision from the reviewer and application until drafting is complete.
+We will test whether the workflow can reproduce a published SPM amendment from its policy objective and the earlier SPM editions. The brief will describe the intended change without identifying the modules or sections to amend.
 
-*Table 1. Two checks on the initial and reviewed proposals*
+We will withhold the HKMA’s revision until the draft is complete. We will then compare the two sets of edits to the same original text, so that unchanged passages do not inflate the apparent similarity.
+
+*Table 1. Comparison with the published SPM amendment*
 
 | Question | Assessment |
 | --- | --- |
-| Right documents and sections? | Compare the proposed amendment targets with those changed for the same policy in the published revision. Count matches, omissions and extra selections separately for documents and sections. |
-| Same meaning? | Check coverage, duties, deadlines and exceptions against the published text and approved policy. Count obligations preserved, omitted, altered or added. Accept equivalent wording. |
+| Same modules and sections? | Check whether the search found the modules the HKMA amended and whether the draft changes the same sections. |
+| Similar wording and effect? | Read the proposed and published edits side by side. Compare the duties, institutions covered, deadlines and exceptions. |
 
-Drawing on Gao et al. [4], we will check whether the cited passages support each edit. The reviewer’s recorded reasons will help us distinguish justified differences from errors.
+We will count matches, omissions and additions by module and section. For each matched section, we will record whether the wording is identical, differs only in phrasing or changes what a bank must do.
 
 ## 3. Implementation Plan
 
 ### 3.1 Implementation Schedule and Milestones
 
-*Table 2. Proposed milestones and estimated learning hours for four team members*
+We will prepare the cases in January so that we can evaluate the full application in February. In March, we will document the findings and retest any changes made in response.
 
-| Milestone | Main activities | Deliverable and lead | Hours each | Group hours |
+*Table 2. Project milestones and estimated learning hours*
+
+| Milestone | Main activities | Deliverables | Hours each | Team hours |
 | --- | --- | --- | --- | --- |
-| M1<br>December 2026 | Run a synthetic case through all four gates on 27 December. | Plan and demonstration<br>Ricky and team | 12 | 48 |
-| M2<br>January 2027 | Select a case and link search results to verified provisions. | Verified source examples<br>Daniel and Ricky | 12 | 48 |
-| M3<br>February 2027 | Test the integrated workflow, clarification prompts and review controls. | Progress report and walkthrough<br>Jasmine and Frankie | 12 | 48 |
-| M4<br>Mar–Apr 2027 | Assess selections and drafts against published amendments. | Presentation and findings<br>All members | 28 | 112 |
-| M5<br>May–Jun 2027 | Address feedback, repeat checks and document limitations. | Final report and handover<br>All members | 12 | 48 |
-| Total |  |  | 76 | 304 |
+| M1<br>December 2026 | Demonstrate the four review gates in late December. | Project plan and demonstration | 40 | 160 |
+| M2<br>January 2027 | Build the review interface. Test interpretation, clarification and retrieval. Prepare the SPM cases. | Gates 1 and 2 ready for use, with briefs and verified SPM editions | 64 | 256 |
+| M3<br>February 2027 | Integrate planning, drafting and validation at Gates 3 and 4. Run the historical cases and compare the results with published amendments. | Working application with draft exports and evaluation results | 72 | 288 |
+| M4<br>March 2027 | Document the design and results. Refine the application as needed and retest affected cases. | Project webpage, interim report and presentation | 60 | 240 |
+| M5<br>April 2027 | Explain the findings and limitations in the project report. | Complete draft of the project report | 52 | 208 |
+| M6<br>May 2027 | Submit the project report. Sit the oral examination in early May. | Project report and oral examination | 20 | 80 |
+| M7<br>Mid-May 2027 | Address the examiners’ comments and check the revisions. | Revised project report | 12 | 48 |
+| Total |  |  | 320 | 1,280 |
 
 ### 3.2 Estimated Learning Hours
 
-We estimate 76 hours per member and 304 hours in total. At each milestone, we will compare recorded hours with these estimates and adjust the remaining work.
+The plan allocates 320 learning hours per student, or 1,280 hours in total. At each milestone, students will check their recorded hours against the 300-hour minimum.
 
 ### 3.3 Team Responsibilities
 
-Daniel leads retrieval and verifies source passages. Frankie designs the review interface and assesses options for AI integration. Jasmine develops drafting guidance and checks terminology. Ricky coordinates the agents and integrates the components.
+**Daniel** will build the RAG pipeline and test retrieval by module, edition and section.
 
-We will test the workflow on a shared case and meet the supervisor approximately every two weeks, with one week’s notice.
+**Frankie** will develop the review interface and connect it to the LLM through an API.
+
+**Jasmine** will design drafting and validation skills and define the contents of case memory.
+
+**Ricky** will implement the agent workflow, approval gates and rules for seeking clarification.
+
+We will review progress with the supervisor approximately every two weeks and give one week’s notice of each meeting.
 
 ## 4. Project Feasibility
 
-The prototype demonstrates the four gates with scripted responses and synthetic documents. The next step is to connect PDF search results to verified provisions and test AI drafting on public material. If integration is delayed, we can supply verified extracts and assess drafting alone.
+The pilot is feasible on a small scale because we can reconstruct selected changes from public records. The HKMA’s consultation materials explain the policy objective, while successive SPM editions show how the guidance changed. Together, these sources provide the inputs for drafting and a basis for comparison. In addition, a single LLM can perform all five roles, allowing the team to focus on integrating and testing the workflow.
 
 ### 4.1 Risks and Limitations
 
-A historical case may lack the policy brief or industry feedback that informed the published amendment. Even with identical evidence, drafters may express the same obligation in different terms or place it in different provisions.
+The main limitation of using public records is that they may omit the reasons for a policy choice. A difference from the published text could therefore reflect information missing from the brief.
 
-An agent can cite an outdated rule or extend a duty beyond its intended scope. A reviewer may accept a fluent draft too readily, especially if an earlier approval creates false confidence.
+Even with a clear brief, a draft can misstate a requirement if it relies on an outdated rule or overlooks an exception. Both errors can be difficult to spot when the wording seems convincing.
 
-The small sample limits generalisation. A model may have seen published amendments during training. A close match alone cannot establish that it used the supplied evidence. Measuring time savings would require a separate comparison with manual drafting.
+A close match also warrants caution. If the model encountered an amendment during training, its performance on that case may overstate how well it handles new requirements.
 
 ### 4.2 Mitigation Measures
 
@@ -123,22 +139,21 @@ The small sample limits generalisation. A model may have seen published amendmen
 
 | Risk | Planned response |
 | --- | --- |
-| Missing context | If the original policy objective cannot be verified, label the case as a reconstruction. Report it separately from historical cases. |
-| Misjudging valid alternatives | Compare the effect of each provision with the approved direction. Record unresolved differences when the evidence is incomplete. |
-| Source or policy error | Check the edition and full original text before drafting. Block edits to unverified provisions or documents outside the approved scope. |
-| Overreliance on AI | Compare the original and proposed wording side by side. Check coverage, exceptions and changes from “may” to “must”. |
-| Limited sample and prior exposure | Use unpublished synthetic variations to test changed instructions. Report results by case and avoid claims about other sectors. |
+| Incomplete brief | Choose cases with a published policy rationale. Flag differences that the available evidence cannot explain. |
+| Wrong edition | Check the effective date and full text of each provision against the official edition in force before the change. |
+| Missed exception | Show the original and proposed clauses together. Check that the draft retains every exception the policy leaves in place. |
+| Familiar test cases | In a separate test, change one requirement in the brief and check whether the draft follows the new instruction. |
 
 ## 5. Conclusion
 
-The pilot will test whether the workflow finds the affected provisions and carries a local policy decision through to the final wording. In the recovery testing example, the draft must preserve the regulator’s decision about which banks are covered. The review history will show where that decision was applied, missed or corrected.
+The project aims to reduce repetitive research and drafting while keeping policy decisions with regulators and regulated entities. By linking each proposed amendment to both the source and the approved interpretation, the application will help policy teams explain why a rule changed and revisit that decision as risks evolve.
 
 ## References
 
 [1] Anthropic (2026). Claude for Legal. [Policy Redrafter workflow](https://github.com/anthropics/claude-for-legal/blob/210fd7a6cffaa86a2f8c0fee12a7d155c37ef23c/regulatory-legal/skills/policy-redraft/SKILL.md). GitHub, commit 210fd7a.
 
-[2] Amershi, S. et al. (2019). [Guidelines for Human-AI Interaction](https://doi.org/10.1145/3290605.3300233). Proceedings of the 2019 CHI Conference on Human Factors in Computing Systems, pp. 1–13.
+[2] Basel Committee on Banking Supervision. Basel Framework, [LEX40. Large exposure rules for global systemically important banks](https://www.bis.org/basel_framework/chapter/LEX/40.htm), paras. 40.1–40.2.
 
-[3] Rahmani, H. A., Wang, X., Feng, Y., Zhang, Q., Yilmaz, E. and Lipani, A. (2023). [A Survey on Asking Clarification Questions Datasets in Conversational Systems](https://doi.org/10.18653/v1/2023.acl-long.152). Proceedings of the 61st Annual Meeting of the Association for Computational Linguistics, Vol. 1, pp. 2698–2716.
+[3] Amershi, S. et al. (2019). [Guidelines for Human-AI Interaction](https://doi.org/10.1145/3290605.3300233). Proceedings of the 2019 CHI Conference on Human Factors in Computing Systems, pp. 1–13.
 
-[4] Gao, T., Yen, H., Yu, J. and Chen, D. (2023). [Enabling Large Language Models to Generate Text with Citations](https://doi.org/10.18653/v1/2023.emnlp-main.398). Proceedings of the 2023 Conference on Empirical Methods in Natural Language Processing, pp. 6465–6488.
+[4] Rahmani, H. A., Wang, X., Feng, Y., Zhang, Q., Yilmaz, E. and Lipani, A. (2023). [A Survey on Asking Clarification Questions Datasets in Conversational Systems](https://doi.org/10.18653/v1/2023.acl-long.152). Proceedings of the 61st Annual Meeting of the Association for Computational Linguistics, Vol. 1, pp. 2698–2716.
