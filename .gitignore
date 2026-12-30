@@ -5,5 +5,7 @@ __pycache__/
 .env.*
 !.env.example
 .index/
+.qindex/
 data/*
 !data/.gitkeep
+hahahahah.md
