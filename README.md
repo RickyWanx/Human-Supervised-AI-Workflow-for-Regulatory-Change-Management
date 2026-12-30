@@ -1,6 +1,6 @@
-# Human-Supervised AI Workflow for Regulatory Change Management
+# Human-Supervised Agentic Workflow for Regulatory Change Management
 
-Emerging risks can prompt changes to rules across sectors. The proposed workflow helps regulators translate consultations and standards into new or revised local provisions. Banks and other regulated entities can use the same four review gates to update internal policies when local requirements change. The local prototype demonstrates amendments to existing provisions. A reviewer decides policy direction, document roles, the provision plan and the exact wording. The project examines what reviewers correct and how much effort this takes. [Detailed Project Plan](docs/reports/detailed-plan/Detailed-Project-Plan.pdf) · [Editable source](docs/reports/detailed-plan/Plan.md)
+Emerging risks can prompt changes to rules across sectors. The proposed workflow helps regulators translate consultations and standards into new or revised local provisions. Banks and other regulated entities can use the same four review gates to update internal policies when local requirements change. The local prototype demonstrates amendments to existing provisions. A reviewer decides policy direction, document roles, the provision plan and the exact wording. The pilot will compare the initial and reviewed selections and drafts with published amendments. [Detailed Project Plan](docs/reports/detailed-plan/Detailed-Project-Plan.pdf) · [Editable source](docs/reports/detailed-plan/Plan.md)
 
 **Use public or synthetic material only.** The default demonstration uses a scripted incident-reporting example. It works offline after installation. It requires no API key, embedding model, PDF corpus or vector database.
 

@@ -1,10 +1,10 @@
-# Human-Supervised AI Workflow for Regulatory Change Management
+# Human-Supervised Agentic Workflow for Regulatory Change Management
 
 The [Detailed Project Plan](reports/detailed-plan/Plan.md) is the current proposal. It covers objectives, scope, evaluation, responsibilities, milestones and provisional learning hours. [PDF](reports/detailed-plan/Detailed-Project-Plan.pdf) · [Word](reports/detailed-plan/Detailed-Project-Plan.docx)
 
 **Submission deadline** · 30 December 2026.
 
-Emerging risks can prompt changes to rules across sectors. The proposed workflow helps regulators translate consultations and standards into new or revised local provisions. Banks and other regulated entities can use the same four review gates to update internal policies when local requirements change. The project aims to clarify policy intent, support regulatory drafting and evaluate human supervision. Reviewers approve the direction, document scope and proposed changes before drafting, then approve the exact wording. The study will distinguish new information from judgements made on evidence already available to the model.
+Emerging risks can prompt changes to rules across sectors. The proposed workflow helps regulators translate consultations and standards into new or revised local provisions. Banks and other regulated entities can use the same four review gates to update internal policies when local requirements change. The proposed drafting application aims to reduce repetitive research and drafting, preserve human judgement over scope and proportionality, and make each amendment traceable to its source and the policy decision behind it. Reviewers approve the direction, document scope and proposed changes before drafting, then approve the exact wording. The pilot will check which documents and sections the workflow selects and whether the draft preserves the obligations in a published amendment. We will compare the initial proposals with the reviewed versions to identify what human intervention changes.
 
 The first study uses banking documents to test regulator-led drafting, with a clean extract, a marked comparison and a record of decisions. Incident reporting is one synthetic example.
 
